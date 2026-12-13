@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Korbi">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#F2F4FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10162B" media="(prefers-color-scheme: dark)">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Korbis Trainingsplan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: eine Spalte in Handybreite, Tab-Leiste unten, Training und Details als Vollbild-Ebenen. */
+:root{
+  --bg:#F2F4FA; --surface:#FFFFFF; --surface2:#E8ECF6; --ink:#1C2745; --muted:#566182; --line:#D6DCEB;
+  --accent:#D4501C; --on-accent:#FFFFFF; --sun:#FFC94A; --on-sun:#3A2A00; --teal:#0E7C75; --blue:#335FC2; --gold:#9A6200;
+  --court:#F5E6C9; --court-line:#B8975F; --skin:#E9B98E; --hair:#6B4226; --ball:#E8762C; --seam:#7A3410;
+  --jersey:#19A198; --shorts:#1C2745; --shoe:#D4501C; --ground:#C5CCDF; --dummy:#3B4567;
+  --font-d:"Baloo 2","Trebuchet MS",system-ui,sans-serif; --font-b:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#10162B; --surface:#1B2544; --surface2:#253159; --ink:#F6F1E4; --muted:#A9B2CE; --line:#323E68;
+    --accent:#FF8449; --on-accent:#231003; --sun:#FFC94A; --on-sun:#3A2A00; --teal:#52D3C7; --blue:#93B3FF; --gold:#FFC94A;
+    --court:#232E54; --court-line:#6E7CAB; --shorts:#44548C; --ground:#3A4670; --dummy:#A9B2CE; --shoe:#FF8449;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#10162B; --surface:#1B2544; --surface2:#253159; --ink:#F6F1E4; --muted:#A9B2CE; --line:#323E68;
+  --accent:#FF8449; --on-accent:#231003; --sun:#FFC94A; --on-sun:#3A2A00; --teal:#52D3C7; --blue:#93B3FF; --gold:#FFC94A;
+  --court:#232E54; --court-line:#6E7CAB; --shorts:#44548C; --ground:#3A4670; --dummy:#A9B2CE; --shoe:#FF8449;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-b);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--font-d);line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:1.5rem;font-weight:800} h2{font-size:1.3rem;font-weight:700} h3{font-size:1.05rem;font-weight:700}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.app{height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+main{flex:1;overflow-y:auto;padding:16px 16px 24px;display:flex;flex-direction:column;gap:14px}
+.view{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.muted{color:var(--muted)} .small{font-size:.875rem} .num{font-variant-numeric:tabular-nums}
+.row{display:flex;gap:10px;align-items:center} .row.wrap{flex-wrap:wrap} .grow{flex:1;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border-radius:14px;font-weight:800;background:var(--surface2);color:var(--ink)}
+.btn.primary{background:var(--accent);color:var(--on-accent);font-family:var(--font-d);font-size:1.2rem;min-height:56px}
+.btn.ghost{background:none;border:1.5px solid var(--line)}
+.btn.sm{min-height:38px;padding:6px 12px;font-size:.875rem;border-radius:11px}
+.btn.block{width:100%}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;font-weight:800;padding:3px 9px;border-radius:99px;background:var(--surface2);color:var(--ink);white-space:nowrap}
+.chip.cat::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c,var(--muted))}
+.chip.need{background:none;border:1px solid var(--line);color:var(--muted);font-weight:700}
+
+/* Tab-Leiste */
+.tabs{display:flex;border-top:1px solid var(--line);background:var(--surface);padding-bottom:env(safe-area-inset-bottom)}
+.tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 10px;font-size:.72rem;font-weight:800;color:var(--muted);text-decoration:none}
+.tabs a svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs a.on{color:var(--accent)}
+
+/* Heute */
+.hello{display:flex;gap:12px;align-items:flex-start}
+.korbi{width:64px;height:64px;flex:none}
+.bubble{background:var(--surface);border:1px solid var(--line);border-radius:4px 18px 18px 18px;padding:10px 14px;flex:1}
+.bubble b{font-family:var(--font-d);font-size:1.15rem;display:block}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.wd{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.72rem;font-weight:800;color:var(--muted)}
+.wd i{width:100%;max-width:40px;aspect-ratio:1;border-radius:50%;background:var(--surface2);display:grid;place-items:center}
+.wd.today i{box-shadow:0 0 0 2.5px var(--accent)}
+.wd.done i{background:var(--sun)} .wd svg,.cal svg,.stamp svg{fill:var(--on-sun)}
+.wd svg{width:62%}
+.seg{display:flex;background:var(--surface2);border-radius:12px;padding:3px}
+.seg button{flex:1;padding:7px 14px;border-radius:9px;font-weight:800;font-size:.875rem;color:var(--muted)}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.plan{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.plan li{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.plan li:first-child{border-top:0}
+.plan .open{flex:1;min-width:0;text-align:left;display:flex;flex-direction:column;gap:3px}
+.plan .nm{font-weight:800}
+.plan .meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.swap{width:40px;height:40px;border-radius:11px;background:var(--surface2);display:grid;place-items:center;flex:none}
+.swap svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lvl{display:flex;flex-direction:column;gap:6px}
+.bar{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--teal);border-radius:99px}
+
+/* Übungen */
+.filters{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.filters button{flex:none;padding:7px 13px;border-radius:99px;border:1.5px solid var(--line);font-weight:800;font-size:.875rem;color:var(--muted)}
+.filters button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.exlist{display:flex;flex-direction:column;gap:8px}
+.exrow{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;text-align:left;width:100%}
+.exrow .nm{font-weight:800}
+.exrow .chev{color:var(--muted);font-weight:800}
+
+/* Fortschritt */
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.tile b{font-family:var(--font-d);font-size:1.6rem;display:block;line-height:1.1}
+.calhead{display:flex;align-items:center;justify-content:space-between}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal .h{font-size:.7rem;font-weight:800;color:var(--muted)}
+.cal .d{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;font-size:.8rem;font-weight:700;color:var(--muted);position:relative;width:100%}
+.cal .d.fut{opacity:.4}
+.cal .d.done{background:var(--sun);color:transparent}
+.cal .d.done svg{position:absolute;width:60%}
+.cal .d.today{box-shadow:inset 0 0 0 2px var(--accent)}
+.cal .d.extra::after{content:"";position:absolute;bottom:4px;width:5px;height:5px;border-radius:50%;background:var(--teal)}
+.test{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.test:first-of-type{border-top:0;padding-top:0}
+.spark{width:100%;height:64px;display:block}
+.spark .ln{fill:none;stroke:var(--teal);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.spark .ar{fill:var(--teal);opacity:.14}
+.spark .gr{stroke:var(--line);stroke-width:1}
+.spark .pt{fill:var(--teal)} .spark .last{fill:var(--accent)}
+.spark text{font:700 10px var(--font-b);fill:var(--muted)}
+
+/* Mehr */
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-weight:800;font-size:.875rem}
+input[type=text],input[type=number],select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:11px;padding:10px 12px;width:100%}
+textarea{min-height:84px;font-size:.8rem;font-family:ui-monospace,Menlo,monospace}
+.note{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+
+/* Ebenen: Training und Detail */
+.overlay{position:fixed;inset:0;background:var(--bg);z-index:10;display:flex;flex-direction:column}
+.ov-in{max-width:520px;width:100%;margin:0 auto;display:flex;flex-direction:column;height:100%;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.ov-head{display:flex;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
+.ov-body{flex:1;overflow-y:auto;padding:14px 16px 24px;display:flex;flex-direction:column;gap:12px}
+.ov-body>*,main>*,.view>*{flex-shrink:0}
+.ov-body.running .cues,.ov-body.running .p-note,.ov-body.running .p-chips,.ov-body.running .anim-ctl{display:none}
+.ov-body.running .anim-svg{max-height:27vh}
+.ov-body.running .t-digits{font-size:clamp(64px,21vw,104px)}
+a.btn{text-decoration:none}
+.cues{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.cues li{display:flex;gap:9px;align-items:baseline;font-weight:700}
+.cues li::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--sun);flex:none;transform:translateY(-1px)}
+.sets{margin:0;padding:0;list-style:none;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.sets li{display:flex;justify-content:space-between;gap:12px;padding:9px 13px;border-top:1px solid var(--line);font-weight:700}
+.sets li:first-child{border-top:0}
+.levels{display:flex;flex-direction:column;gap:8px}
+.lv{border:1px solid var(--line);border-radius:14px;padding:10px 13px;background:var(--surface);display:flex;flex-direction:column;gap:4px}
+.lv.cur{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+
+/* Animation */
+.anim{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.anim-stage{cursor:pointer}
+.anim-svg{display:block;width:100%;height:auto;max-height:36vh}
+.anim-ctl{display:flex;gap:8px;align-items:center;padding:8px 10px;border-top:1px solid var(--line)}
+.anim-ctl .hint{font-size:.75rem;color:var(--muted);font-weight:700;margin-left:auto;text-align:right}
+.caps{margin:0;padding:8px 12px 2px 12px;list-style:none;counter-reset:c;display:flex;flex-direction:column;gap:3px}
+.caps li{counter-increment:c;display:flex;gap:8px;font-size:.9rem;font-weight:700;color:var(--muted);padding:4px 8px;border-radius:9px}
+.caps li::before{content:counter(c);font-family:var(--font-d);width:20px;height:20px;border-radius:50%;background:var(--surface2);color:var(--ink);display:grid;place-items:center;font-size:.8rem;flex:none}
+.caps li.on{background:var(--sun);color:var(--on-sun)}
+.caps li.on::before{background:var(--on-sun);color:var(--sun)}
+.ground{stroke:var(--ground);stroke-width:3;stroke-linecap:round}
+.limb{fill:none;stroke:var(--skin);stroke-linecap:round;stroke-linejoin:round}
+.leg{stroke-width:12} .arm{stroke-width:9} .arm2{stroke-width:8;opacity:.55}
+.hand,.skinf{fill:var(--skin)} .shoe{fill:var(--shoe)} .shorts{fill:var(--shorts)} .jersey{fill:var(--jersey)}
+.hairf{fill:var(--hair)} .hairs{fill:none;stroke:var(--hair);stroke-width:6;stroke-linecap:round}
+.eye{fill:#2A1B10} .smile{fill:none;stroke:#2A1B10;stroke-width:1.6;stroke-linecap:round}
+.ball circle,.cball{fill:var(--ball)} .ball path{fill:none;stroke:var(--seam);stroke-width:1.2}
+.floor{fill:var(--court)} .cl{fill:none;stroke:var(--court-line);stroke-width:2}
+.bb{stroke:var(--ink);stroke-width:3;stroke-linecap:round} .rim{fill:none;stroke:var(--accent);stroke-width:2.5}
+.trail{fill:none;stroke:var(--ink);stroke-width:1.6;opacity:.55;stroke-linejoin:round;stroke-linecap:round}
+.trail.pass{stroke-dasharray:6 5} .trail.shot{stroke-dasharray:1.5 5}
+.ah{fill:var(--ink);opacity:.7}
+.pl ellipse{fill:var(--jersey)} .pl circle{fill:var(--hair)}
+.dm ellipse,.dm circle{fill:var(--dummy)}
+.lbl{font:800 10px var(--font-b);fill:var(--muted)}
+.spot circle{fill:var(--surface);stroke:var(--ink);stroke-width:1.5} .spot text{font:800 10px var(--font-b);fill:var(--ink)}
+.cone{fill:var(--accent)}
+.shoeT{fill:var(--shoe)} .route{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-dasharray:3 5;opacity:.45}
+.arrow{fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.net{fill:none;stroke:var(--muted);stroke-width:1.2}
+.shS{fill:none;stroke:var(--shorts);stroke-width:16;stroke-linecap:round}
+
+/* Timer */
+.timer{border-radius:18px;padding:14px 16px 10px;text-align:center;background:var(--surface);border:2px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.timer.prep{background:var(--sun);border-color:var(--sun);color:var(--on-sun)}
+.timer.run{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.t-label{font-family:var(--font-d);font-size:1.35rem;font-weight:700;line-height:1.2;text-wrap:balance}
+.t-digits{font-family:var(--font-d);font-weight:800;font-size:clamp(76px,26vw,128px);line-height:1;font-variant-numeric:tabular-nums}
+.t-sub{font-weight:800;font-size:.9rem;opacity:.85}
+.stepper{display:flex;align-items:center;justify-content:center;gap:14px}
+.stepper button{width:56px;height:56px;border-radius:16px;background:var(--surface2);font-family:var(--font-d);font-size:1.8rem;font-weight:800}
+.stepper output,.stepper input{font-family:var(--font-d);font-size:2.6rem;font-weight:800;min-width:92px;text-align:center;font-variant-numeric:tabular-nums}
+.stepper input{width:120px;padding:2px 6px}
+.stamp{width:120px;height:120px;border-radius:50%;background:var(--sun);display:grid;place-items:center;margin:8px auto 0;animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+.stamp svg{width:60%}
+@keyframes pop{from{transform:scale(.3) rotate(-25deg)}to{transform:scale(1) rotate(-8deg)}}
+.stamp{transform:rotate(-8deg)}
+.center{text-align:center;align-items:center}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(10,14,30,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet-in{background:var(--surface);border-radius:22px 22px 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom));width:100%;max-width:520px;display:flex;flex-direction:column;gap:12px;max-height:92%;overflow-y:auto}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:800;z-index:30;max-width:90%;text-align:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <main id="main">
+    <section class="view" id="v-heute"></section>
+    <section class="view" id="v-uebungen" hidden></section>
+    <section class="view" id="v-fortschritt" hidden></section>
+    <section class="view" id="v-mehr" hidden></section>
+  </main>
+  <nav class="tabs" aria-label="Bereiche">
+    <a href="#heute" data-t="heute"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3.4 3.2 3.4 9.6 0 12.8M18.4 5.6c-3.4 3.2-3.4 9.6 0 12.8"/></svg>Heute</a>
+    <a href="#uebungen" data-t="uebungen"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>Übungen</a>
+    <a href="#fortschritt" data-t="fortschritt"><svg viewBox="0 0 24 24"><path d="M4 19h16M5 15l4-4 4 3 6-8"/></svg>Fortschritt</a>
+    <a href="#mehr" data-t="mehr"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>Mehr</a>
+  </nav>
+</div>
+
+<div class="overlay" id="detail" hidden><div class="ov-in">
+  <header class="ov-head"><button class="btn sm ghost" id="d-close">Zurück</button><span class="grow"></span></header>
+  <div class="ov-body" id="d-body"></div>
+</div></div>
+
+<div class="overlay" id="player" hidden><div class="ov-in">
+  <header class="ov-head"><button class="btn sm ghost" id="p-close">Beenden</button>
+    <div class="grow"><div class="small muted num" id="p-count" style="font-weight:800"></div><div class="bar"><i id="p-bar"></i></div></div></header>
+  <div class="ov-body" id="p-body"></div>
+</div></div>
+
+<div class="sheet" id="sheet" hidden><div class="sheet-in" id="sheet-in"></div></div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+"use strict";
+/* ---------- Helfer ---------- */
+const $=(s,el=document)=>el.querySelector(s), $$=(s,el=document)=>[...el.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lerp=(a,b,t)=>a+(b-a)*t, clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), smooth=t=>{t=clamp(t);return t*t*(3-2*t)};
+const pad=n=>String(n).padStart(2,'0');
+const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>dkey(new Date());
+const mmss=s=>Math.floor(s/60)+':'+pad(s%60);
+const REDUCE=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+const PAW='<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="15.6" rx="5.3" ry="4.4"/><ellipse cx="5.1" cy="10" rx="2.1" ry="2.8"/><ellipse cx="9.3" cy="6" rx="2.1" ry="2.9"/><ellipse cx="14.7" cy="6" rx="2.1" ry="2.9"/><ellipse cx="18.9" cy="10" rx="2.1" ry="2.8"/></svg>';
+const KORBI='<svg class="korbi" viewBox="0 0 64 64" role="img" aria-label="Korbi"><ellipse cx="13" cy="30" rx="8" ry="15" transform="rotate(18 13 30)" fill="#8A5A3C"/><ellipse cx="51" cy="30" rx="8" ry="15" transform="rotate(-18 51 30)" fill="#8A5A3C"/><circle cx="32" cy="34" r="20" fill="#E9B872"/><path d="M13.5 27Q32 17 50.5 27L49 21.5Q32 11 15 21.5Z" fill="#19A198"/><ellipse cx="32" cy="43" rx="11" ry="8.5" fill="#FBEFD6"/><ellipse cx="32" cy="38.5" rx="4.2" ry="3.1" fill="#2A1B10"/><path d="M32 41.5v3.5M27 46.5q5 4 10 0" fill="none" stroke="#2A1B10" stroke-width="1.7" stroke-linecap="round"/><circle cx="24" cy="31" r="2.5" fill="#2A1B10"/><circle cx="40" cy="31" r="2.5" fill="#2A1B10"/><circle cx="24.8" cy="30.2" r=".8" fill="#fff"/><circle cx="40.8" cy="30.2" r=".8" fill="#fff"/></svg>';
+
+/* ---------- Übungskatalog ---------- */
+const CATS={warm:{n:'Aufwärmen',c:'var(--muted)'},bh:{n:'Ballhandling',c:'var(--teal)'},sich:{n:'Sicher nach vorne',c:'var(--blue)'},eins:{n:'1 gegen 1',c:'var(--accent)'},wurf:{n:'Wurf',c:'var(--gold)'}};
+const NEED={K:'Korb',F:'Aufstellfigur',B:'Brille',S:'Schwerer Ball',P:'Wand oder Partner'};
+const FY=183;
+const pound=(h,y=130,d=.46)=>{const x=h==='R'?166:74;return{hf:h,ht:h,from:[x,y],floor:[x+(h==='R'?2:-2),FY],to:[x,y],dur:d}};
+const crossRL={hf:'R',ht:'L',from:[160,142],floor:[120,FY],to:[80,142],dur:.5}, crossLR={hf:'L',ht:'R',from:[80,142],floor:[120,FY],to:[160,142],dur:.5};
+const legsRL={hf:'R',ht:'L',from:[162,138],floor:[120,186],to:[78,136],zf:'f',zt:'b',dur:.58}, legsLR={hf:'L',ht:'R',from:[78,136],floor:[120,186],to:[162,136],zf:'f',zt:'b',dur:.58};
+const backRL={hf:'R',ht:'L',from:[166,134],floor:[120,188],to:[74,134],zf:'b',zt:'b',dur:.62}, backLR={hf:'L',ht:'R',from:[74,134],floor:[120,188],to:[166,134],zf:'b',zt:'b',dur:.62};
+const vR=[{hf:'R',ht:'R',from:[178,136],floor:[155,FY],to:[132,136],dur:.44},{hf:'R',ht:'R',from:[132,136],floor:[155,FY],to:[178,136],dur:.44}];
+const vL=[{hf:'L',ht:'L',from:[62,136],floor:[85,FY],to:[108,136],dur:.44},{hf:'L',ht:'L',from:[108,136],floor:[85,FY],to:[62,136],dur:.44}];
+// Standard-Levels für Übungen auf der Stelle: normal, mit Brille, mit schwerem Ball
+const std=(a,b,heavy)=>[
+  {note:'Normaler Ball. Blick nach vorne, zum Beispiel zum Korb.',needs:'',sets:[[a+' langsam und sauber',30],[b+' langsam und sauber',30],[a+' schneller',30],[b+' schneller',30]]},
+  {note:'Mit Brille. Du spürst den Ball, statt ihn zu sehen.',needs:'B',sets:[[a+' mit Brille',30],[b+' mit Brille',30],[a+' so schnell es sauber geht',30],[b+' so schnell es sauber geht',30]]},
+  heavy?{note:'Erst der schwere Ball, danach fühlt sich der normale federleicht an.',needs:'BS',sets:[['Schwerer Ball: '+a,20],['Schwerer Ball: '+b,20],['Normaler Ball mit Brille: '+a+', volles Tempo',30],['Normaler Ball mit Brille: '+b+', volles Tempo',30]]}
+       :{note:'Mit Brille und in Bewegung: langsam vorwärts gehen.',needs:'B',sets:[[a+' im Gehen',30],[b+' im Gehen',30],[a+' im Gehen, schneller',30],[b+' im Gehen, schneller',30]]}
+];
+const drive=(extra)=>[
+  {note:'Halbes Tempo. Erst sauber, dann schnell.',needs:'',sets:[['Rechts an der Figur vorbei',75],['Links an der Figur vorbei',75]]},
+  {note:'Spieltempo. Jeder Durchgang endet mit einem Abschluss.',needs:'',sets:[['Rechts vorbei mit Abschluss',90],['Links vorbei mit Abschluss',90]]},
+  {note:extra||'Mit Brille andribbeln. Ziel: 3 Treffer in Folge auf jeder Seite.',needs:'B',sets:[['Rechts vorbei, 3 Treffer in Folge',100],['Links vorbei, 3 Treffer in Folge',100]]}
+];
+const dist=['Abstand: etwa 3 Meter (Rand der Zone).','Abstand: etwa 4,5 Meter.','Abstand: Dreierlinie, oder so weit, wie dein Wurf sauber bleibt.'];
+const DM=[150,128];
+const EX={
+ w1:{cat:'warm',name:'Ballkreisen',indoor:1,anim:{type:'orbit'},yt:'basketball ball wraps around the world warm up',
+   cues:['Ball wandert um Kopf, Hüfte und Knie','Finger weit spreizen, Ball nicht anschauen','Erst langsam, dann schneller'],
+   sets:[['Um Kopf, Hüfte, Knie: rechts herum',30],['Links herum',30],['Achter um die Beine, ohne Dribbling',30],['Fingertipps: Ball zwischen den Fingerspitzen hin und her',30]]},
+ w2:{cat:'warm',name:'Locker eindribbeln',indoor:1,anim:{type:'front',seq:[pound('R'),pound('R'),crossRL,pound('L'),pound('L'),crossLR]},yt:'basketball stationary dribbling warm up beginner',
+   cues:['Knie leicht gebeugt, Rücken gerade','Ball mit den Fingern führen, nicht mit der Handfläche','Kopf oben'],
+   sets:[['Rechte Hand, locker',30],['Linke Hand, locker',30],['Handwechsel vorne',30],['Auf der Stelle laufen und dribbeln',30]]},
+ b1:{cat:'bh',name:'Kraftdribbling',indoor:1,anim:{type:'front',seq:[pound('R'),pound('R'),pound('R',158,.3),pound('R',158,.3),pound('R',158,.3),pound('R',158,.3)]},yt:'pound dribble drill basketball tutorial',
+   cues:['Ball hart in den Boden drücken','Tief stehen: Knie gebeugt, Po nach hinten','Freie Hand schützt den Ball'],
+   levels:[
+    {note:'Normaler Ball. Blick nach vorne, zum Beispiel zum Korb.',needs:'',sets:[['Rechts, hüfthoch und hart',30],['Links, hüfthoch und hart',30],['Rechts, kniehoch und schnell',30],['Links, kniehoch und schnell',30]]},
+    {note:'Mit Brille. Du spürst den Ball, statt ihn zu sehen.',needs:'B',sets:[['Rechts, hüfthoch und hart',30],['Links, hüfthoch und hart',30],['Rechts, kniehoch und schnell',30],['Links, kniehoch und schnell',30]]},
+    {note:'Erst der schwere Ball, danach fühlt sich der normale federleicht an.',needs:'BS',sets:[['Schwerer Ball rechts',20],['Schwerer Ball links',20],['Normaler Ball rechts, volles Tempo',30],['Normaler Ball links, volles Tempo',30]]}]},
+ b2:{cat:'bh',name:'Handwechsel vorne',sub:'Crossover',indoor:1,anim:{type:'front',seq:[crossRL,crossLR]},yt:'crossover dribble tutorial basketball beginner',
+   cues:['Ball tief wechseln, unter Kniehöhe','Hand seitlich am Ball, kurz und schnell','Die andere Hand wartet schon offen'],
+   levels:std('Handwechsel','Zwei Dribblings, dann Wechsel',true)},
+ b3:{cat:'bh',name:'Durch die Beine',indoor:1,anim:{type:'front',seq:[legsRL,pound('L',136),legsLR,pound('R',136)]},yt:'between the legs dribble tutorial basketball beginner',
+   cues:['Schrittstellung: Der Ball geht unter dem vorderen Bein durch','Ball mitten unter dem Körper aufprallen lassen','Hintere Hand wartet offen neben der Hüfte'],
+   levels:std('Linkes Bein vorne','Rechtes Bein vorne',false)},
+ b4:{cat:'bh',name:'Hinter dem Rücken',indoor:1,anim:{type:'front',seq:[backRL,pound('L',134),backLR,pound('R',134)]},yt:'behind the back dribble tutorial basketball beginner',
+   cues:['Ball weit nach hinten ziehen','Hinter dem Po aufprallen lassen','Hüfte bleibt nach vorne gerichtet'],
+   levels:std('Von rechts nach links','Von links nach rechts',false)},
+ b5:{cat:'bh',name:'Achter-Dribbling',indoor:1,anim:{type:'top',path:'eight'},yt:'figure 8 dribble drill basketball',
+   cues:['Ganz tief: Ball höchstens knöchelhoch','Viele kleine, schnelle Dribblings mit den Fingerspitzen','Zwischen den Beinen wechselt die Hand'],
+   levels:std('Acht rechts herum','Acht links herum',true)},
+ b6:{cat:'bh',name:'Vor und zurück',sub:'Push-Pull',indoor:1,anim:{type:'top',path:'line',from:[186,58],to:[186,142]},yt:'push pull dribble drill basketball',
+   cues:['Ball seitlich neben dem Fuß','Hand wandert vor und hinter den Ball','Schulter bleibt ruhig'],
+   levels:std('Rechte Hand','Linke Hand',true)},
+ b7:{cat:'bh',name:'Rein und raus',sub:'V-Dribbling vorne',indoor:1,anim:{type:'front',seq:[...vR,...vR,crossRL,...vL,...vL,crossLR]},yt:'v dribble in and out stationary drill basketball',
+   cues:['Eine Hand: Ball wandert als V vor dem Körper','Hand kippt von außen nach innen über den Ball','Tief bleiben'],
+   levels:std('Rechte Hand','Linke Hand',true)},
+ b8:{cat:'bh',name:'Dreier-Kombi',sub:'Vorne, Beine, Rücken',indoor:1,anim:{type:'front',seq:[crossRL,legsLR,backRL,pound('L',134),crossLR,legsRL,backLR,pound('R',134)]},yt:'crossover between legs behind back combo dribble drill',
+   cues:['Reihenfolge: vorne, durch die Beine, hinter dem Rücken','Rhythmus vor Tempo','Wenn der Ball wegspringt: holen, weitermachen'],
+   levels:[
+    {note:'Langsam. Zwischen den Wechseln ist ein Zwischendribbling erlaubt.',needs:'',sets:[['Kombi langsam',40],['Kurz ausschütteln',15],['Kombi langsam',40],['Kombi etwas schneller',30]]},
+    {note:'Mit Brille und ohne Zwischendribbling.',needs:'B',sets:[['Kombi mit Brille',40],['Kurz ausschütteln',15],['Kombi mit Brille',40],['Kombi so schnell es sauber geht',30]]},
+    {note:'Mit Brille im Gehen, vorwärts und rückwärts.',needs:'B',sets:[['Kombi im Gehen vorwärts',40],['Kurz ausschütteln',15],['Kombi im Gehen rückwärts',40],['Kombi volles Tempo auf der Stelle',30]]}]},
+ s1:{cat:'sich',name:'Blick hoch',anim:{type:'court',start:[80,232],caps:['Blick auf den Korb, nie auf den Ball','Am Ende die Hand wechseln','Zurück mit der anderen Hand'],
+     segs:[{type:'dribble',b:[80,70],dur:2.2,h:1,step:0},{type:'dribble',b:[120,70],c:[100,46],dur:.6,h:-1,step:1},{type:'dribble',b:[120,232],dur:2.2,h:-1,step:2}]},yt:'dribbling with eyes up drill basketball',
+   cues:['Augen zeigen dorthin, wo du hinspielen willst','Ball neben dem Körper, nicht davor','Gleichmäßiges Tempo'],
+   levels:[
+    {note:'Ohne Brille. Such dir einen Punkt auf Augenhöhe und lass ihn nicht los.',needs:'',sets:[['Bahnen mit rechts',45],['Bahnen mit links',45],['Hin mit rechts, zurück mit links',60]]},
+    {note:'Mit Brille.',needs:'B',sets:[['Bahnen mit rechts',45],['Bahnen mit links',45],['Hin mit rechts, zurück mit links',60]]},
+    {note:'Mit Brille und im Lauftempo. An jeder Wende Handwechsel.',needs:'B',sets:[['Lauftempo, Handwechsel vorne',50],['Lauftempo, Wechsel durch die Beine',50],['Lauftempo, Wechsel frei wählen',50]]}]},
+ s2:{cat:'sich',name:'Ball schützen',sub:'Schutzdribbling',indoor:1,anim:{type:'court',start:[176,120],dummy:DM,caps:['Seitlich stehen: Schulter zeigt zur Figur','Ball außen und tief, freier Arm als Schild','Vor und zurück rutschen, Blick ins Feld'],
+     segs:[{type:'dribble',b:[176,172],dur:1.3,h:1,face:[0,-1],step:0},{type:'dribble',b:[176,120],dur:1.3,h:1,face:[0,-1],step:1},{type:'dribble',b:[176,172],dur:1.3,h:1,face:[0,-1],step:2},{type:'dribble',b:[176,120],dur:1.3,h:1,face:[0,-1],step:1}]},yt:'protect the ball dribble drill basketball against pressure',
+   cues:['Dein Körper steht immer zwischen Ball und Gegnerin','Kinn über der Schulter: Du siehst das Feld','Arm anwinkeln, nicht drücken'],
+   levels:[
+    {note:'Drinnen dient ein Stuhl als Figur.',needs:'F',sets:[['Ball rechts, Figur links von dir',40],['Ball links, Figur rechts von dir',40],['Vor und zurück rutschen, rechts',30],['Vor und zurück rutschen, links',30]]},
+    {note:'Mit Brille.',needs:'FB',sets:[['Ball rechts, Figur links von dir',40],['Ball links, Figur rechts von dir',40],['Vor und zurück rutschen, rechts',30],['Vor und zurück rutschen, links',30]]},
+    {note:'Schwerer Ball, danach normaler Ball mit Brille.',needs:'FBS',sets:[['Schwerer Ball rechts',20],['Schwerer Ball links',20],['Normaler Ball: rutschen, rechts',40],['Normaler Ball: rutschen, links',40]]}]},
+ s3:{cat:'sich',name:'Rückzug und neu angreifen',sub:'Rückzugsdribbling',anim:{type:'court',start:[150,228],dummy:DM,caps:['Auf die Figur zudribbeln','Zwei schnelle Dribblings zurück, seitlich drehen','Handwechsel mit Abstand zur Figur','Mit Tempo auf der anderen Seite vorbei'],
+     segs:[{type:'dribble',b:[150,162],dur:1,h:1,step:0},{type:'dribble',b:[158,202],dur:.7,h:1,face:[-.7,-.7],step:1},{type:'dribble',b:[128,198],dur:.35,h:-1,face:[0,-1],step:2},{type:'dribble',b:[106,112],c:[102,162],dur:.6,h:-1,step:3},{type:'dribble',b:[134,56],dur:.45,h:-1,step:3}]},yt:'retreat dribble drill basketball handle pressure',
+   cues:['Wird es eng: erst Abstand schaffen, dann entscheiden','Beim Zurückgehen bleibt der Ball hinten','Kopf bleibt oben'],
+   levels:[
+    {note:'Halbes Tempo.',needs:'F',sets:[['Beginn mit rechts',75],['Beginn mit links',75]]},
+    {note:'Spieltempo, danach Abschluss am Korb.',needs:'FK',sets:[['Beginn mit rechts, mit Abschluss',90],['Beginn mit links, mit Abschluss',90]]},
+    {note:'Mit Brille. Nach dem Rückzug frei wählen: vorbei oder stoppen und werfen.',needs:'FKB',sets:[['Beginn mit rechts',90],['Beginn mit links',90]]}]},
+ s4:{cat:'sich',name:'Stoppen und drehen',sub:'Sprungstopp und Sternschritt',indoor:1,anim:{type:'court',start:[150,228],dummy:DM,marks:[{t:'label',p:[40,148],txt:'Pass'}],caps:['Andribbeln','Sprungstopp: beide Füße landen gleichzeitig','Sternschritt weg von der Figur, Ball fest an der Hüfte','Passfinte oder Pass zur Seite'],
+     segs:[{type:'dribble',b:[150,164],dur:1,h:1,step:0},{type:'wait',dur:.6,step:1},{type:'run',b:[138,174],dur:.5,face:[-.9,.4],step:2},{type:'pass',b:[58,160],dur:.5,step:3}]},yt:'jump stop pivot drill basketball beginner',
+   cues:['Tief landen, Ball mit beiden Händen fest','Ein Fuß bleibt stehen, der andere dreht','Rücken zur Figur, Ball weit weg von ihr'],
+   levels:[
+    {note:'Ohne Tempo. Achte auf das Standbein: Es bleibt am Boden.',needs:'F',sets:[['Standbein links',45],['Standbein rechts',45],['Stopp, drehen, Passfinte, weiterdribbeln',60]]},
+    {note:'Aus dem Lauftempo.',needs:'F',sets:[['Standbein links',45],['Standbein rechts',45],['Stopp, drehen, Passfinte, weiterdribbeln',60]]},
+    {note:'Mit Brille aus vollem Tempo.',needs:'FB',sets:[['Standbein links',45],['Standbein rechts',45],['Stopp, drehen, Passfinte, weiterdribbeln',60]]}]},
+ s5:{cat:'sich',name:'Tempo mit Handwechsel',anim:{type:'court',start:[70,236],marks:[{t:'cone',p:[126,190]},{t:'cone',p:[64,144]},{t:'cone',p:[126,98]}],caps:['Ball weit vorlegen, hüfthoch','An jeder Ecke Hand wechseln','Immer die Hand, die außen ist'],
+     segs:[{type:'dribble',b:[120,190],dur:.8,h:1,step:0},{type:'dribble',b:[70,144],dur:.8,h:-1,step:1},{type:'dribble',b:[120,98],dur:.8,h:1,step:2},{type:'dribble',b:[70,52],dur:.8,h:-1,step:1}]},yt:'zig zag dribble drill basketball change of direction',
+   cues:['Vor dem Wechsel kurz abbremsen und tief gehen','Nach dem Wechsel sofort wieder Tempo','Markierungen: Kreide, Schuhe oder Flaschen'],
+   levels:[
+    {note:'Handwechsel vorne.',needs:'',sets:[['Zickzack hin und zurück',50],['Kurze Pause',15],['Zickzack hin und zurück',50]]},
+    {note:'Handwechsel durch die Beine, mit Brille.',needs:'B',sets:[['Zickzack hin und zurück',50],['Kurze Pause',15],['Zickzack hin und zurück',50]]},
+    {note:'Mit Brille. Wechsel der Reihe nach: vorne, Beine, Rücken.',needs:'B',sets:[['Zickzack hin und zurück',55],['Kurze Pause',15],['Zickzack hin und zurück',55]]}]},
+ s6:{cat:'sich',name:'Pass aus dem Dribbling',anim:{type:'court',start:[130,226],marks:[{t:'label',p:[262,138],txt:'Wand / Partner'}],caps:['Zwei Dribblings nach vorne','Einhändiger Druckpass direkt aus dem Dribbling','Fangen, andere Hand, weiter'],
+     segs:[{type:'dribble',b:[130,170],dur:.9,h:1,step:0},{type:'pass',b:[252,150],dur:.45,step:1},{type:'pass',a:[252,150],b:[130,170],dur:.45,step:2},{type:'dribble',b:[130,112],dur:.9,h:-1,step:0},{type:'pass',b:[252,150],dur:.45,step:1},{type:'pass',a:[252,150],b:[130,112],dur:.45,step:2}]},yt:'one hand push pass off the dribble drill basketball',
+   cues:['Ball nicht erst aufnehmen: direkt aus dem Dribbling passen','Schritt zum Ziel, Arm ganz strecken','Lieber früh passen als lange dribbeln'],
+   levels:[
+    {note:'Ziel an der Wand auf Brusthöhe, oder ein Partner.',needs:'P',sets:[['Pass mit rechts',45],['Pass mit links',45],['Abwechselnd',60]]},
+    {note:'Aus dem Lauftempo.',needs:'P',sets:[['Pass mit rechts',45],['Pass mit links',45],['Abwechselnd',60]]},
+    {note:'Mit Brille. Vor dem Pass ein Handwechsel.',needs:'PB',sets:[['Pass mit rechts',45],['Pass mit links',45],['Abwechselnd',60]]}]},
+ sin:{cat:'sich',name:'Dribbeln und vorlesen',indoor:1,indoorOnly:1,anim:{type:'front',seq:[pound('R',140,.4),pound('R',140,.4),crossRL,pound('L',140,.4),pound('L',140,.4),crossLR]},yt:'dribbling eyes up drill at home basketball',
+   cues:['Dribbeln und dabei laut vorlesen, was du siehst','Buchtitel im Regal, die Uhr, ein Plakat','Stimme ruhig halten, Dribbling auch'],
+   levels:[
+    {note:'Ohne Brille.',needs:'',sets:[['Rechts dribbeln und vorlesen',45],['Links dribbeln und vorlesen',45],['Handwechsel und vorlesen',60]]},
+    {note:'Mit Brille.',needs:'B',sets:[['Rechts dribbeln und vorlesen',45],['Links dribbeln und vorlesen',45],['Handwechsel und vorlesen',60]]},
+    {note:'Schwerer Ball, danach normaler Ball mit Brille.',needs:'BS',sets:[['Schwerer Ball rechts',20],['Schwerer Ball links',20],['Normaler Ball: Wechsel und vorlesen',60]]}]},
+ e1:{cat:'eins',name:'Tempowechsel',sub:'Zögern und los',anim:{type:'court',start:[150,226],dummy:DM,caps:['Locker andribbeln, halbes Tempo','Kurz aufrichten, Blick zum Korb, als würdest du werfen','Tief und explosiv an der Figur vorbei','Korbleger übers Brett'],
+     segs:[{type:'dribble',b:[156,160],dur:1.7,h:1,step:0},{type:'wait',dur:.55,step:1},{type:'dribble',b:[186,98],c:[188,142],dur:.5,h:1,step:2},{type:'dribble',b:[166,52],dur:.42,h:1,step:2},{type:'shot',dur:.45,step:3}]},yt:'hesitation dribble move tutorial basketball',
+   cues:['Der Wechsel von langsam zu schnell schlägt die Gegnerin','Erster Schritt lang und tief','Schulter an ihrer Hüfte vorbei'],levels:drive()},
+ e2:{cat:'eins',name:'Handwechsel und vorbei',sub:'Crossover-Durchbruch',anim:{type:'court',start:[150,226],dummy:DM,caps:['Auf eine Schulter der Figur zudribbeln','Einen Schritt vorher: tiefer Handwechsel','Eng an der Figur vorbei, Schulter tief','Abschluss mit der äußeren Hand'],
+     segs:[{type:'dribble',b:[166,162],dur:1.1,h:1,step:0},{type:'dribble',b:[132,146],dur:.32,h:-1,step:1},{type:'dribble',b:[116,94],c:[110,128],dur:.48,h:-1,step:2},{type:'dribble',b:[136,52],dur:.42,h:-1,step:2},{type:'shot',dur:.45,step:3}]},yt:'crossover move to the basket tutorial 1 on 1',
+   cues:['Erst die Figur auf eine Seite locken','Wechsel tief und weit weg von ihrer Hand','Nach dem Wechsel sofort beschleunigen'],levels:drive()},
+ e3:{cat:'eins',name:'Rein-Raus-Täuschung',sub:'In-and-Out',anim:{type:'court',start:[150,226],dummy:DM,caps:['Mit rechts andribbeln','Kopf, Schulter und Ball täuschen nach innen','Ball bleibt in derselben Hand, außen vorbei','Abschluss'],
+     segs:[{type:'dribble',b:[160,166],dur:1.1,h:1,step:0},{type:'dribble',b:[148,152],dur:.3,h:1,step:1},{type:'dribble',b:[188,100],c:[194,142],dur:.5,h:1,step:2},{type:'dribble',b:[166,52],dur:.42,h:1,step:2},{type:'shot',dur:.45,step:3}]},yt:'in and out dribble move tutorial basketball',
+   cues:['Die Täuschung macht der Körper, nicht nur die Hand','Hand kippt über den Ball und schiebt ihn wieder raus','Danach ein langer Schritt'],levels:drive()},
+ e4:{cat:'eins',name:'Durch die Beine und vorbei',anim:{type:'court',start:[150,226],dummy:DM,caps:['Mit links auf die Figur zudribbeln','Wechsel durch die Beine: Das vordere Bein schützt den Ball','Eng an der Figur vorbei','Abschluss mit der äußeren Hand'],
+     segs:[{type:'dribble',b:[134,162],dur:1.1,h:-1,step:0},{type:'dribble',b:[168,146],dur:.32,h:1,step:1},{type:'dribble',b:[184,94],c:[190,128],dur:.48,h:1,step:2},{type:'dribble',b:[164,52],dur:.42,h:1,step:2},{type:'shot',dur:.45,step:3}]},yt:'between the legs crossover move to basket tutorial',
+   cues:['Sicherer als der Wechsel vorne, wenn die Gegnerin nah ist','Tief bleiben, nicht aufrichten','Nach dem Wechsel sofort beschleunigen'],levels:drive()},
+ e5:{cat:'eins',name:'Stoppen und werfen',sub:'Wurf aus dem Dribbling',anim:{type:'court',start:[150,226],dummy:DM,caps:['Mit Tempo andribbeln','Seitlich an der Figur vorbei','Harter Stopp auf beiden Füßen','Gerade hochspringen und werfen'],
+     segs:[{type:'dribble',b:[160,172],dur:1,h:1,step:0},{type:'dribble',b:[190,126],c:[190,160],dur:.5,h:1,step:1},{type:'wait',dur:.45,step:2},{type:'shot',dur:.7,step:3}]},yt:'pull up jump shot off the dribble tutorial basketball',
+   cues:['Wartet unter dem Korb eine Große: nicht hineinlaufen, vorher werfen','Letztes Dribbling hart, dann Füße unter den Körper','Dein guter Wurf ist hier deine Waffe'],
+   levels:drive('Nach dem Stopp einen Schritt zurück (Stepback), dann werfen. Ziel: 3 Treffer in Folge.')},
+ e6:{cat:'eins',name:'Hoher Bogen',sub:'Floater',anim:{type:'court',start:[150,226],dummy:DM,caps:['Andribbeln','An der Figur vorbei','Früh abspringen, 2 bis 3 Meter vor dem Korb','Ball hoch loslassen, weicher hoher Bogen'],
+     segs:[{type:'dribble',b:[160,168],dur:1,h:1,step:0},{type:'dribble',b:[186,116],c:[190,148],dur:.5,h:1,step:1},{type:'dribble',b:[174,92],dur:.3,h:1,step:2},{type:'shot',dur:.85,step:3}]},yt:'floater tutorial basketball how to shoot a floater',
+   cues:['Der Ball fliegt über die Arme der Großen','Mit den Fingerspitzen schieben, nicht werfen','Im Gleichgewicht landen'],levels:drive()},
+ e7:{cat:'eins',name:'Antäuschen und los',sub:'Täuschschritt aus dem Stand',indoor:1,anim:{type:'court',start:[150,160],dummy:DM,caps:['Dreifachbedrohung: Ball an der Hüfte, Knie gebeugt','Kurzer, harter Täuschschritt','Langer erster Schritt zur anderen Seite, Ball weit vorlegen','Abschluss'],
+     segs:[{type:'wait',dur:.9,step:0},{type:'run',b:[161,152],dur:.22,face:[0,-1],step:1},{type:'run',b:[150,160],dur:.22,face:[0,-1],step:1},{type:'dribble',b:[116,102],c:[116,142],dur:.5,h:-1,step:2},{type:'dribble',b:[138,52],dur:.42,h:-1,step:2},{type:'shot',dur:.45,step:3}]},yt:'jab step tutorial basketball triple threat',
+   cues:['Aus dieser Haltung kannst du werfen, passen oder dribbeln','Der Täuschschritt ist kurz, das Standbein bleibt','Reagiert die Figur nicht: einfach werfen'],
+   levels:[
+    {note:'Ohne Dribbling starten. Drinnen ohne Abschluss: nur Täuschschritt und erster Schritt.',needs:'F',sets:[['Täuschen rechts, los nach links',60],['Täuschen links, los nach rechts',60],['Täuschen und werfen',45]]},
+    {note:'Spieltempo mit Abschluss.',needs:'FK',sets:[['Täuschen rechts, los nach links',70],['Täuschen links, los nach rechts',70],['Täuschen und werfen',50]]},
+    {note:'Frei wählen: losziehen oder werfen. Ziel: 3 Treffer in Folge.',needs:'FK',sets:[['Start von rechts',90],['Start von links',90]]}]},
+ wa:{cat:'wurf',name:'Nahwürfe mit einer Hand',anim:{type:'shot',caps:['Tief gehen, Ellbogen unter dem Ball','Beine und Arm strecken sich zusammen','Handgelenk klappt ab, Arm bleibt oben']},yt:'one hand form shooting drill basketball',
+   cues:['Ball liegt auf den Fingerkuppen, nicht in der Handfläche','Die andere Hand bleibt weg oder hinter dem Rücken','Nachhalten, bis der Ball durch das Netz ist'],entry:{label:'Treffer',of:15},
+   levels:[
+    {note:'1 Meter vor dem Korb: rechts, Mitte, links. Je 5 Würfe.',needs:'K',sets:[['15 Würfe mit einer Hand',180]]},
+    {note:'2 Meter vor dem Korb. Je 5 Würfe von 3 Positionen.',needs:'K',sets:[['15 Würfe mit einer Hand',180]]},
+    {note:'2 Meter vor dem Korb. Ziel: Der Ball berührt nur das Netz.',needs:'K',sets:[['15 Würfe mit einer Hand',180]]}]},
+ wb:{cat:'wurf',name:'Fünf Positionen',anim:{type:'court',start:[56,40],marks:[[56,40],[84,98],[150,126],[216,98],[244,40]].map((p,i)=>({t:'spot',p,n:i+1})),caps:['5 Würfe pro Position','Vor jedem Wurf die Füße neu zum Korb stellen','Treffer mitzählen'],
+     segs:[[56,40],[84,98],[150,126],[216,98],[244,40]].flatMap((p,i)=>[{type:'jump',b:p,dur:i?.4:.01,step:1},{type:'wait',dur:.25,step:1},{type:'shot',dur:.7,step:0}]).concat([{type:'wait',dur:.3,step:2}])},yt:'5 spot shooting drill basketball',
+   cues:['Jeder Wurf gleich: gleiche Füße, gleicher Rhythmus','Ball selbst holen, kurz durchatmen, nächster Wurf','Fehlwürfe gehören dazu'],entry:{label:'Treffer',of:25},
+   levels:dist.map(n=>({note:n,needs:'K',sets:[['5 Würfe von jeder Position',300]]}))},
+ wc:{cat:'wurf',name:'Fangen und werfen',anim:{type:'court',start:[150,180],caps:['Ball mit Rückwärtsdrall vor dich werfen','Hinterherlaufen, im Eins-Zwei-Schritt fangen','Füße zum Korb, sofort hoch und werfen'],
+     segs:[{type:'pass',b:[188,128],dur:.4,step:0},{type:'run',b:[184,132],dur:.4,ballAt:[188,128],step:1},{type:'wait',dur:.2,step:2},{type:'shot',dur:.7,step:2},{type:'jump',b:[150,180],dur:.4,step:0},{type:'pass',b:[112,128],dur:.4,step:0},{type:'run',b:[116,132],dur:.4,ballAt:[112,128],step:1},{type:'wait',dur:.2,step:2},{type:'shot',dur:.7,step:2}]},yt:'catch and shoot footwork drill self pass basketball',
+   cues:['Hände und Füße sind bereit, bevor der Ball kommt','Schnell werfen, aber nicht hastig','So bekommst du im Spiel deinen Wurf los, bevor die Verteidigung da ist'],entry:{label:'Treffer',of:20},
+   levels:dist.map(n=>({note:n+' 20 Würfe, Position frei wechseln.',needs:'K',sets:[['20 Würfe nach Zuspiel an dich selbst',270]]}))},
+ wd:{cat:'wurf',name:'Ein Dribbling, dann Wurf',anim:{type:'court',start:[150,200],caps:['Ein hartes Dribbling zur Seite','Stopp, Füße unter den Körper','Gerade hoch, nicht nach vorne springen'],
+     segs:[{type:'dribble',b:[188,134],dur:.6,h:1,step:0},{type:'wait',dur:.3,step:1},{type:'shot',dur:.7,step:2},{type:'jump',b:[150,200],dur:.4,step:0},{type:'dribble',b:[112,134],dur:.6,h:-1,step:0},{type:'wait',dur:.3,step:1},{type:'shot',dur:.7,step:2}]},yt:'one dribble pull up shooting drill basketball',
+   cues:['Das Dribbling ist lang und flach','Ball kommt direkt in die Wurfhaltung','Abwechselnd nach rechts und links'],entry:{label:'Treffer',of:20},
+   levels:dist.map(n=>({note:n+' 10 Würfe nach rechts, 10 nach links.',needs:'K',sets:[['20 Würfe aus dem Dribbling',270]]}))},
+ we:{cat:'wurf',name:'Wurfleiter',anim:{type:'court',start:[150,62],marks:[62,88,114,140,166].map((y,i)=>({t:'spot',p:[150,y],n:i+1})),caps:['Nah am Korb beginnen','2 Treffer in Folge: einen Schritt zurück','2 Fehlwürfe in Folge: einen Schritt nach vorne'],
+     segs:[62,88,114,140,166].flatMap((y,i)=>[{type:'jump',b:[150,y],dur:i?.35:.01,step:1},{type:'wait',dur:.2,step:i?1:0},{type:'shot',dur:.6,step:i?1:0}]).concat([{type:'wait',dur:.3,step:2}])},yt:'shooting range ladder drill basketball extend your range',
+   cues:['So wächst deine Reichweite, ohne dass die Technik leidet','Wird der Wurf zum Stoßen: wieder näher ran','Die Kraft kommt aus den Beinen'],
+   levels:[
+    {note:'Start 2 Meter vor dem Korb.',needs:'K',sets:[['Leiter hoch und runter',270]]},
+    {note:'Start 3 Meter vor dem Korb.',needs:'K',sets:[['Leiter hoch und runter',270]]},
+    {note:'Start an der Freiwurflinie. Wie weit kommst du heute?',needs:'K',sets:[['Leiter hoch und runter',270]]}]},
+ wf:{cat:'wurf',name:'Freiwürfe',anim:{type:'shot',caps:['Immer derselbe Ablauf: dribbeln, atmen, Ziel anschauen','Beine und Arm strecken sich zusammen','Handgelenk klappt ab, Arm bleibt oben']},yt:'free throw routine tutorial basketball',
+   cues:['Such dir einen festen Ablauf und behalte ihn','Vor jedem Wurf einmal ausatmen','Zwischen den Serien kurz laufen, wie im Spiel'],entry:{label:'Treffer',of:20},
+   levels:[
+    {note:'2 Serien mit je 10 Würfen.',needs:'K',sets:[['20 Freiwürfe',270]]},
+    {note:'10 Serien mit je 2 Würfen. Dazwischen zum Ende der Einfahrt laufen.',needs:'K',sets:[['20 Freiwürfe mit Laufen',300]]},
+    {note:'Wie Level 2. Ziel: 5 Serien, in denen beide Würfe sitzen.',needs:'K',sets:[['20 Freiwürfe mit Laufen',300]]}]},
+ win:{cat:'wurf',name:'Wurf im Liegen',indoor:1,indoorOnly:1,anim:{type:'lie'},yt:'form shooting lying on back drill basketball',
+   cues:['Auf dem Rücken liegen, Ellbogen unter dem Ball','Gerade nach oben werfen, der Ball dreht sich rückwärts','Mit derselben Hand wieder fangen'],
+   levels:[
+    {note:'Der Ball fliegt nur etwa einen halben Meter hoch.',needs:'',sets:[['Wurfhand',50],['Kurze Pause',10],['Wurfhand',50],['Im Stehen: Wurfbewegung ohne Ball',40]]},
+    {note:'Etwas höher. Der Ball soll genau in die Hand zurückfallen.',needs:'',sets:[['Wurfhand',50],['Kurze Pause',10],['Wurfhand',50],['Im Stehen: Wurfbewegung ohne Ball',40]]},
+    {note:'Zähle, wie viele Würfe in Folge in der Hand landen.',needs:'',sets:[['Wurfhand',50],['Kurze Pause',10],['Wurfhand',50],['Im Stehen: Wurfbewegung ohne Ball',40]]}]}
+};
+const ROT={
+ out:{warm:['w1','w2'],bh:['b1','b2','b3','b6','b4','b7','b5','b8'],sich:['s1','s3','s2','s5','s4','s6'],eins:['e1','e2','e5','e3','e6','e7','e4'],wurf:['wb','wa','wc','wf','wd','we']},
+ in:{warm:['w1','w2'],bh:['b1','b2','b3','b6','b4','b7','b5','b8'],sich:['s2','sin','s4'],eins:['e7'],wurf:['win']}
+};
+const TESTS=[
+ {id:'t1',name:'25 Würfe von fünf Positionen',how:'Je 5 Würfe von den fünf Positionen, Abstand etwa 4 Meter. Immer vom selben Abstand messen.',unit:'Treffer',max:25},
+ {id:'t2',name:'20 Freiwürfe',how:'Zwei Serien mit je 10 Würfen.',unit:'Treffer',max:20},
+ {id:'t3',name:'Kraftdribbling, schwache Hand',how:'30 Sekunden auf der Stelle, hüfthoch. Jemand zählt die Dribblings, oder du zählst selbst.',unit:'Dribblings',max:200,sec:30},
+ {id:'t4',name:'Handwechsel vorne',how:'30 Sekunden. Jeder Wechsel von Hand zu Hand zählt.',unit:'Wechsel',max:200,sec:30}
+];
+const TIPS=['Heute zählen saubere Wiederholungen, nicht schnelle.','Fehler beim Üben sind eingeplant. Der Ball darf wegspringen.','Wer tief dribbelt, ist schwer zu stoppen.','Pausentage gehören zum Training. Im Schlaf lernt der Körper weiter.','Die schwache Hand fühlt sich komisch an. Genau deshalb üben wir sie.','Ein kleines bisschen jeden Tag schlägt viel auf einmal.','Dein Wurf ist schon gut. Jetzt sorgen wir dafür, dass du ihn öfter bekommst.','Kopf hoch beim Dribbeln: Wer das Feld sieht, verliert seltener den Ball.','Müde? Dann mach heute die kurze Version. Auch die zählt.','Tempowechsel schlägt Tempo. Langsam, dann plötzlich schnell.'];
+const PRAISE=['Du warst da und hast es durchgezogen. Darauf kommt es an.','Wieder ein Stempel. So wächst die Kurve.','Sauber gearbeitet. Morgen fühlt sich das schon leichter an.','Genau so wird man besser: ein Training nach dem anderen.'];
+
+/* ---------- Speicher ---------- */
+const KEY='korbi-training-v1';
+const DEF={v:1,name:'',goal:5,sound:true,level:0,sessions:[],tests:[],extras:[],plan:null};
+let storageOk=true;
+function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&typeof o==='object')return Object.assign({},DEF,o);}}catch(e){storageOk=false}return JSON.parse(JSON.stringify(DEF));}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storageOk=true}catch(e){storageOk=false}}
+let S=load();
+const autoLevel=()=>{const n=S.sessions.length;return n<10?1:n<25?2:3};
+const level=()=>S.level||autoLevel();
+const lv=ex=>ex.levels?ex.levels[level()-1]:{note:ex.note||'',needs:ex.needs||'',sets:ex.sets};
+const exSecs=ex=>lv(ex).sets.reduce((s,x)=>s+x[1]+5,0);
+const exMin=ex=>Math.max(1,Math.round(exSecs(ex)/60));
+function makePlan(mode){
+  const r=S.sessions.length,R=ROT[mode],pick=(c,k)=>R[c][(r+k)%R[c].length];
+  const ids=[pick('warm',0),pick('bh',0),pick('bh',3)];
+  if(mode==='in')ids.push(pick('bh',5));
+  ids.push(pick('sich',0),pick('eins',0),pick('wurf',0));
+  return {d:today(),mode,r,ids};
+}
+function plan(){
+  if(!S.plan||S.plan.d!==today()||S.plan.r!==S.sessions.length){S.plan=makePlan(S.plan&&S.plan.d===today()?S.plan.mode:'out');save();}
+  return S.plan;
+}
+function swap(k){
+  const p=plan(),ex=EX[p.ids[k]],list=ROT[p.mode][ex.cat];
+  let i=list.indexOf(p.ids[k]);
+  for(let n=0;n<list.length;n++){i=(i+1)%list.length;if(!p.ids.includes(list[i])){p.ids[k]=list[i];save();return true}}
+  return false;
+}
+
+/* ---------- Animationen ---------- */
+const BALL='<g class="ball"><circle r="11"/><path d="M-11 0H11M0-11V11M-7.6-8Q-3.2 0-7.6 8M7.6-8Q3.2 0 7.6 8"/></g>';
+const svgWrap=(vb,inner)=>`<svg class="anim-svg" viewBox="${vb}" role="img" aria-label="Animation der Übung">${inner}</svg>`;
+const FIG=`<line class="ground" x1="24" y1="196" x2="216" y2="196"/><g class="bk">${BALL}</g>
+ <path class="limb leg" d="M108 126L95 160L91 187"/><path class="limb leg" d="M132 126L145 160L149 187"/>
+ <rect class="shoe" x="78" y="185" width="24" height="10" rx="5"/><rect class="shoe" x="138" y="185" width="24" height="10" rx="5"/>
+ <path class="shorts" d="M100 112H140L148 146H125L120 132L115 146H92Z"/><path class="jersey" d="M99 78Q120 71 141 78L139 118H101Z"/>
+ <path class="hairs" d="M132 44q15 4 11 24"/><circle class="skinf" cx="120" cy="54" r="15"/><path class="hairf" d="M105.5 50a15 15 0 0 1 29 0q-14.5-7-29 0z"/>
+ <circle class="eye" cx="114.5" cy="56" r="1.6"/><circle class="eye" cx="125.5" cy="56" r="1.6"/><path class="smile" d="M115 62q5 4 10 0"/>
+ <path class="limb arm aL"/><path class="limb arm aR"/><g class="fr">${BALL}</g><circle class="hand hL" r="5.5"/><circle class="hand hR" r="5.5"/>`;
+const SH={L:[101,82],R:[139,82]};
+function figRefs(el){const q=s=>el.querySelector(s);return{bk:q('.bk .ball'),fr:q('.fr .ball'),aL:q('.aL'),aR:q('.aR'),hL:q('.hL'),hR:q('.hR')}}
+function setArm(path,hd,sh,pos,side){const hx=pos[0],hy=pos[1]-10,ex=(sh[0]+hx)/2+side*9,ey=(sh[1]+hy)/2+7;
+  path.setAttribute('d',`M${sh[0]} ${sh[1]}Q${ex.toFixed(1)} ${ey.toFixed(1)} ${hx.toFixed(1)} ${hy.toFixed(1)}`);hd.setAttribute('cx',hx.toFixed(1));hd.setAttribute('cy',hy.toFixed(1));}
+function setBall(r,x,y,z){const sc=z==='b'?.84:1,tr=`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${sc})`;(z==='b'?r.bk:r.fr).setAttribute('transform',tr);r.bk.style.display=z==='b'?'':'none';r.fr.style.display=z==='b'?'none':'';}
+const ANIMS={
+ front(el,spec){
+  const seq=spec.seq.map(b=>({zf:'f',zt:'f',...b}));el.innerHTML=svgWrap('0 0 240 204',FIG);const r=figRefs(el);
+  const total=seq.reduce((s,b)=>s+b.dur,0);let anc={R:[166,130],L:[74,130]};const st=[];
+  for(let k=0;k<2;k++)seq.forEach((b,i)=>{st[i]={R:anc.R,L:anc.L};anc={...anc,[b.hf]:b.from};anc={...anc,[b.ht]:b.to};});
+  const bpos=(b,p)=>{if(p<.5){const q=p/.5;return[lerp(b.from[0],b.floor[0],q),lerp(b.from[1],b.floor[1],q*q*.6+q*.4)]}const q=(p-.5)/.5;return[lerp(b.floor[0],b.to[0],q),lerp(b.floor[1],b.to[1],1-(1-q)*(1-q))]};
+  const hand=(X,i,b,p)=>{const s0=st[i][X],bump=p<.3?13*Math.sin(Math.PI*p/.3):0;
+    if(X===b.hf&&X===b.ht){const k=smooth((p-.3)/.6);return[lerp(b.from[0],b.to[0],k),lerp(b.from[1],b.to[1],k)+bump]}
+    if(X===b.hf)return[b.from[0],b.from[1]+bump];
+    if(X===b.ht){const k=smooth((p-.15)/.7);return[lerp(s0[0],b.to[0],k),lerp(s0[1],b.to[1],k)]}
+    return s0};
+  return{tick(t){t%=total;let i=0;while(t>=seq[i].dur){t-=seq[i].dur;i++}const b=seq[i],p=t/b.dur,[x,y]=bpos(b,p);
+    setBall(r,x,y,p<.5?b.zf:b.zt);setArm(r.aR,r.hR,SH.R,hand('R',i,b,p),1);setArm(r.aL,r.hL,SH.L,hand('L',i,b,p),-1);}};
+ },
+ orbit(el){
+  el.innerHTML=svgWrap('0 0 240 204',FIG);const r=figRefs(el),H=[50,120,162],RX=[30,48,44],T=1.5;
+  return{tick(t){const ph=(t/(T*2))%3,i=Math.floor(ph),f=smooth((ph-i-.8)/.2),cy=lerp(H[i],H[(i+1)%3],f),rx=lerp(RX[i],RX[(i+1)%3],f);
+    const a=t/T*2*Math.PI,x=120+rx*Math.cos(a),y=cy+5*Math.sin(a),back=Math.sin(a)<0;setBall(r,x,y,back?'b':'f');
+    const near=[x,y+10];setArm(r.aR,r.hR,SH.R,Math.cos(a)>-.2?near:[146,cy+12],1);setArm(r.aL,r.hL,SH.L,Math.cos(a)<.2?near:[94,cy+12],-1);}};
+ },
+ top(el,spec){
+  const fn=spec.path==='eight'?t=>{const a=t/3.4*2*Math.PI;return[120+66*Math.sin(a),101+40*Math.sin(2*a)]}
+        :t=>{const k=.5-.5*Math.cos(t/1.1*2*Math.PI);return[lerp(spec.from[0],spec.to[0],k),lerp(spec.from[1],spec.to[1],k)]};
+  const per=spec.path==='eight'?3.4:1.1;let d='';for(let i=0;i<=60;i++){const p=fn(i/60*per);d+=(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)}
+  el.innerHTML=svgWrap('0 0 240 190',`<text class="lbl" x="120" y="14" text-anchor="middle">Blickrichtung</text><path class="arrow" d="M120 20v12M115 25l5-6 5 6"/>
+   <path class="route" d="${d}"/><rect class="shoeT" x="84" y="76" width="24" height="50" rx="11"/><rect class="shoeT" x="132" y="76" width="24" height="50" rx="11"/>
+   <text class="lbl" x="92" y="166" text-anchor="middle">links</text><text class="lbl" x="148" y="166" text-anchor="middle">rechts</text><g class="tb">${BALL}</g>`);
+  const b=el.querySelector('.tb .ball');
+  return{tick(t){const[x,y]=fn(t),sc=.8*(1+.13*Math.sin(t*2*Math.PI*3.2));b.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${sc.toFixed(3)})`)}};
+ },
+ court(el,spec,setStep){
+  const BK=[150,31];let pp=spec.start;
+  const segs=spec.segs.map(s=>{s={dur:.8,h:0,...s};s.p0=pp;const move=['dribble','run','jump'].includes(s.type);
+    if(move){s.a=pp;pp=s.b}else{if(!s.a)s.a=pp;if(s.type==='shot'&&!s.b)s.b=BK;if(s.type==='wait')s.b=pp}s.p1=pp;return s});
+  const pt=(s,p)=>{if(s.c){const q=1-p;return[q*q*s.a[0]+2*q*p*s.c[0]+p*p*s.b[0],q*q*s.a[1]+2*q*p*s.c[1]+p*p*s.b[1]]}return[lerp(s.a[0],s.b[0],p),lerp(s.a[1],s.b[1],p)]};
+  const f=n=>n.toFixed(1);
+  const zig=s=>{const len=Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1])+(s.c?12:0),n=Math.max(3,Math.round(len/7)),pts=[];
+    for(let i=0;i<=n;i++){const p=i/n*.84,[x,y]=pt(s,p),[x2,y2]=pt(s,p+.02),dx=x2-x,dy=y2-y,l=Math.hypot(dx,dy)||1,o=i===0?0:(i%2?3:-3);pts.push([x-dy/l*o,y+dx/l*o])}
+    pts.push(pt(s,.9),pt(s,1));return'M'+pts.map(p=>f(p[0])+' '+f(p[1])).join('L')};
+  const mid='ah'+Math.random().toString(36).slice(2,8);let trails='';
+  segs.forEach(s=>{if(s.type==='dribble')trails+=`<path class="trail" d="${zig(s)}" marker-end="url(#${mid})"/>`;
+    else if(s.type==='run')trails+=`<path class="trail" d="M${f(s.a[0])} ${f(s.a[1])}L${f(s.b[0])} ${f(s.b[1])}" marker-end="url(#${mid})"/>`;
+    else if(s.type==='pass'||s.type==='shot'){const e=pt(s,.93);trails+=`<path class="trail ${s.type}" d="M${f(s.a[0])} ${f(s.a[1])}L${f(e[0])} ${f(e[1])}" marker-end="url(#${mid})"/>`}});
+  let marks='';(spec.marks||[]).forEach(m=>{if(m.t==='spot')marks+=`<g class="spot" transform="translate(${m.p[0]} ${m.p[1]})"><circle r="9"/><text y="3.5" text-anchor="middle">${m.n}</text></g>`;
+    else if(m.t==='cone')marks+=`<path class="cone" d="M${m.p[0]-5} ${m.p[1]+5}h10l-5-11z"/>`;
+    else marks+=`<text class="lbl" x="${m.p[0]}" y="${m.p[1]}" text-anchor="middle">${esc(m.txt)}</text>`});
+  const dm=spec.dummy?`<g class="dm" transform="translate(${spec.dummy[0]} ${spec.dummy[1]})"><ellipse rx="11.5" ry="5.6"/><circle r="5"/></g><text class="lbl" x="${spec.dummy[0]}" y="${spec.dummy[1]-10}" text-anchor="middle">Figur</text>`:'';
+  el.innerHTML=svgWrap('0 0 300 250',`<defs><marker id="${mid}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 1L9 5L0 9z"/></marker></defs>
+   <rect class="floor" width="300" height="250" rx="12"/><path class="cl" d="M101 0V116H199V0"/><path class="cl" d="M114 116a36 36 0 0 0 72 0"/><path class="cl" d="M18 0V59.8A135 135 0 0 0 282 59.8V0"/>
+   <path class="bb" d="M132 22H168"/><circle class="rim" cx="150" cy="31" r="6.5"/>${marks}${trails}${dm}
+   <g class="pl"><ellipse rx="9.5" ry="5.2"/><circle r="4.6"/></g><circle class="cball" r="4.2"/>`);
+  const pl=el.querySelector('.pl'),ball=el.querySelector('.cball'),total=segs.reduce((s,x)=>s+x.dur,0)+1;
+  let face=[0,-1],side=1,cur=-1;
+  return{tick(t){t%=total;let i=0,tt=t;while(i<segs.length&&tt>=segs[i].dur){tt-=segs[i].dur;i++}
+    const end=i>=segs.length,s=end?segs[segs.length-1]:segs[i],p=end?1:clamp(tt/s.dur);
+    if(i===0&&tt<.05){face=[0,-1];side=segs[0].h||1}
+    let pos;const move=['dribble','run','jump'].includes(s.type);
+    if(move){pos=pt(s,p);if(s.face)face=s.face;else if(s.type!=='jump'){const q=pt(s,Math.min(1,p+.03)),r0=pt(s,Math.max(0,p-.03)),dx=q[0]-r0[0],dy=q[1]-r0[1],l=Math.hypot(dx,dy);if(l>.01)face=[dx/l,dy/l]}}
+    else{pos=s.p0;if(s.type==='shot'||(s.type==='pass'&&s.a===s.p0)){const dx=s.b[0]-pos[0],dy=s.b[1]-pos[1],l=Math.hypot(dx,dy)||1;face=[dx/l,dy/l]}}
+    if(s.h)side=lerp(side,s.h,.25);
+    pl.setAttribute('transform',`translate(${f(pos[0])} ${f(pos[1])}) rotate(${(Math.atan2(face[1],face[0])*180/Math.PI+90).toFixed(0)})`);
+    let bp,br=4.2;
+    if((s.type==='shot'||s.type==='pass')){bp=pt(s,p);br=4.2*(1+(s.type==='shot'?.55:.2)*Math.sin(Math.PI*p));if(end&&s.type==='shot')br=0}
+    else if(s.ballAt)bp=s.ballAt;
+    else{bp=[pos[0]-face[1]*side*8+face[0]*3,pos[1]+face[0]*side*8+face[1]*3];if(s.type==='dribble')br=4.2*(1+.2*Math.sin(t*2*Math.PI*3.2))}
+    ball.setAttribute('cx',f(bp[0]));ball.setAttribute('cy',f(bp[1]));ball.setAttribute('r',br.toFixed(2));
+    const st=s.step||0;if(st!==cur){cur=st;setStep&&setStep(st)}}};
+ },
+ shot(el,spec,setStep){
+  el.innerHTML=svgWrap('0 0 240 204',`<line class="ground" x1="20" y1="196" x2="228" y2="196"/>
+   <path class="bb" d="M224 36V78"/><path class="rim" d="M196 72H222"/><path class="net" d="M198 73l4 20M208 73v20M218 73l-4 20M202 93h12"/>
+   <path class="limb leg lg"/><path class="shS"/><rect class="shoe" x="60" y="186" width="26" height="10" rx="5"/><path class="jersey ts" stroke-linejoin="round"/>
+   <path class="hairs hp"/><circle class="skinf hd" r="13"/><circle class="eye ey" r="1.6"/><path class="limb arm2 a2"/><g class="fr">${BALL}</g><path class="limb arm a1"/>`);
+  const q=s=>el.querySelector(s),lg=q('.lg'),ts=q('.ts'),hd=q('.hd'),hp=q('.hp'),shS=q('.shS'),ey=q('.ey'),a1=q('.a1'),a2=q('.a2'),ball=q('.fr .ball'),T=3.4;let cur=-1;
+  return{tick(t){t%=T;const bend=t<.3?.3:t<.7?lerp(.3,1,smooth((t-.3)/.4)):t<1.1?lerp(1,0,smooth((t-.7)/.4)):t<2.7?0:lerp(0,.3,smooth((t-2.7)/.7));
+    const e=t<.7?0:t<1.1?smooth((t-.7)/.4):t<2.7?1:1-smooth((t-2.7)/.5);
+    const hip=[70-2*bend,130+12*bend],knee=[72+15*bend,162+3*bend],sh=[hip[0]+3,hip[1]-46],head=[sh[0]+4,sh[1]-19];
+    lg.setAttribute('d',`M${hip[0]} ${hip[1]}L${knee[0]} ${knee[1]}L72 188`);
+    ts.setAttribute('d',`M${sh[0]-9} ${sh[1]-2}Q${sh[0]+2} ${sh[1]-7} ${sh[0]+10} ${sh[1]-1}L${hip[0]+9} ${hip[1]+2}H${hip[0]-9}Z`);
+    shS.setAttribute('d',`M${hip[0]} ${hip[1]}L${((hip[0]+knee[0])/2).toFixed(1)} ${((hip[1]+knee[1])/2).toFixed(1)}`);ey.setAttribute('cx',head[0]+7);ey.setAttribute('cy',head[1]-2);hd.setAttribute('cx',head[0]);hd.setAttribute('cy',head[1]);hp.setAttribute('d',`M${head[0]-10} ${head[1]-6}q-10 6-7 22`);
+    const el0=[sh[0]+20,sh[1]+4],el1=[sh[0]+11,sh[1]-22],elb=[lerp(el0[0],el1[0],e),lerp(el0[1],el1[1],e)];
+    const h0=[el0[0]-3,el0[1]-23],h1=[el1[0]+10,el1[1]-22],hn=[lerp(h0[0],h1[0],e),lerp(h0[1],h1[1],e)];
+    const snap=t>=1.1&&t<2.7?smooth((t-1.1)/.15):0,tip=[hn[0]+lerp(-2,9,snap),hn[1]+lerp(-8,3,snap)];
+    a1.setAttribute('d',`M${sh[0]} ${sh[1]}L${elb[0].toFixed(1)} ${elb[1].toFixed(1)}L${hn[0].toFixed(1)} ${hn[1].toFixed(1)}L${tip[0].toFixed(1)} ${tip[1].toFixed(1)}`);
+    const rel=[h1[0]+3,h1[1]-13];let bx,by,op=1;
+    if(t<1.1||t>=2.7){bx=hn[0]+3;by=hn[1]-13;if(t>=2.7)op=smooth((t-2.7)/.3)}
+    else if(t<2){const p=(t-1.1)/.9,q2=1-p,cx=(rel[0]+209)/2,cy=-6;bx=q2*q2*rel[0]+2*q2*p*cx+p*p*209;by=q2*q2*rel[1]+2*q2*p*cy+p*p*70}
+    else{const p=(t-2)/.4;bx=209;by=lerp(70,112,p*p);op=1-smooth((p-.5)/.5)}
+    ball.setAttribute('transform',`translate(${bx.toFixed(1)} ${by.toFixed(1)}) scale(.9)`);ball.style.opacity=op;
+    const held=t<1.1||t>=2.9;a2.style.display=held?'':'none';if(held)a2.setAttribute('d',`M${sh[0]-2} ${sh[1]+2}L${(elb[0]-8).toFixed(1)} ${(elb[1]+8).toFixed(1)}L${(bx-6).toFixed(1)} ${(by+3).toFixed(1)}`);
+    const st=t<.7?0:t<1.1?1:t<2.7?2:0;if(st!==cur){cur=st;setStep&&setStep(st)}}};
+ },
+ lie(el){
+  el.innerHTML=svgWrap('0 0 240 150',`<line class="ground" x1="16" y1="128" x2="224" y2="128"/><path class="limb leg" d="M128 114L160 86L182 120"/>
+   <path class="jersey" d="M66 104Q96 98 130 104L130 122Q96 126 66 122Z"/><path class="hairs" d="M40 122q-12-2-12-14"/><circle class="skinf" cx="50" cy="110" r="13"/>
+   <g class="fr">${BALL}</g><path class="limb arm a1"/>`);
+  const a1=el.querySelector('.a1'),ball=el.querySelector('.ball'),T=2.2;
+  return{tick(t){t%=T;const e=t<.3?0:t<.6?smooth((t-.3)/.3):t<1.6?1:1-smooth((t-1.6)/.4),sh=[78,104];
+    const elb=[lerp(88,80,e),lerp(88,80,e)],hn=[lerp(72,80,e),lerp(70,56,e)];
+    a1.setAttribute('d',`M${sh[0]} ${sh[1]}L${elb[0].toFixed(1)} ${elb[1].toFixed(1)}L${hn[0].toFixed(1)} ${hn[1].toFixed(1)}`);
+    let by=hn[1]-12;if(t>=.6&&t<1.6){const p=(t-.6)/1;by=(56-12)-4*30*p*(1-p)}
+    ball.setAttribute('transform',`translate(${hn[0].toFixed(1)} ${by.toFixed(1)}) scale(.9)`)}};
+ }
+};
+let A=null,raf=null;
+function mountAnim(box,spec){
+  unmountAnim();
+  const mirror=spec.type==='front'||spec.type==='orbit';
+  box.innerHTML=`<div class="anim-stage"></div>${spec.caps?`<ol class="caps">${spec.caps.map(c=>`<li>${esc(c)}</li>`).join('')}</ol>`:''}
+   <div class="anim-ctl"><button class="btn sm a-pause" type="button">Pause</button><button class="btn sm a-slow" type="button" aria-pressed="false">Zeitlupe</button><span class="hint">${mirror?'Wie im Spiegel: Mach es einfach nach.':spec.type==='court'?'Zickzack: Dribbling. Punkte: Wurf. Striche: Pass.':''}</span></div>`;
+  const caps=$$('.caps li',box),setStep=i=>caps.forEach((li,k)=>li.classList.toggle('on',k===i));
+  const inst=ANIMS[spec.type]($('.anim-stage',box),spec,setStep);
+  A={inst,t:REDUCE?.35:0,last:null,paused:REDUCE,speed:1};inst.tick(A.t);
+  const pb=$('.a-pause',box),sb=$('.a-slow',box),lab=()=>pb.textContent=A.paused?'Abspielen':'Pause';lab();
+  const tog=()=>{if(!A)return;A.paused=!A.paused;lab()};
+  pb.onclick=tog;$('.anim-stage',box).onclick=tog;
+  sb.onclick=()=>{if(!A)return;A.speed=A.speed===1?.4:1;sb.setAttribute('aria-pressed',A.speed!==1);sb.style.background=A.speed!==1?'var(--sun)':'';sb.style.color=A.speed!==1?'var(--on-sun)':''};
+  if(!raf)raf=requestAnimationFrame(frame);
+}
+function unmountAnim(){A=null}
+function frame(ts){raf=null;if(!A)return;if(A.last!=null&&!A.paused){A.t+=Math.min(.1,(ts-A.last)/1000)*A.speed;A.inst.tick(A.t)}A.last=ts;raf=requestAnimationFrame(frame)}
+
+/* ---------- Ton, Bildschirm ---------- */
+let AC=null,wl=null;
+function unlockAudio(){if(!S.sound)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
+function beep(fr=880,dur=.12){if(!S.sound||!AC)return;try{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.frequency.value=fr;o.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.start(t);o.stop(t+dur+.03)}catch(e){}}
+async function wake(on){try{if(on){if(navigator.wakeLock)wl=await navigator.wakeLock.request('screen')}else if(wl){await wl.release();wl=null}}catch(e){}}
+let toastT=null;
+function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)}
+
+/* ---------- Ansicht: Heute ---------- */
+const needChips=n=>[...(n||'')].map(c=>`<span class="chip need">${NEED[c]}</span>`).join('');
+const catChip=c=>`<span class="chip cat" style="--c:${CATS[c].c}">${CATS[c].n}</span>`;
+function weekDays(){const d=new Date(),wd=(d.getDay()+6)%7,out=[];for(let i=0;i<7;i++){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()-wd+i);out.push(dkey(x))}return out}
+function renderHeute(){
+  const p=plan(),days=new Set(S.sessions.map(s=>s.d)),wk=weekDays(),doneWk=wk.filter(d=>days.has(d)).length,td=today(),doneToday=days.has(td);
+  const tip=TIPS[Math.floor(Date.now()/864e5)%TIPS.length],n=S.sessions.length,L=level();
+  const total=p.ids.reduce((s,id)=>s+exSecs(EX[id]),0),mins=Math.round(total/60);
+  const korbi=doneToday?'Heute hast du schon trainiert. Den Rest des Tages hat der Ball frei.':doneWk>=S.goal?'Wochenziel erreicht. Heute darfst du auch einfach Pause machen.':tip;
+  const lvTxt=S.level?'Level fest eingestellt':n<10?`Noch ${10-n} ${10-n===1?'Einheit':'Einheiten'} bis Level 2`:n<25?`Noch ${25-n} ${25-n===1?'Einheit':'Einheiten'} bis Level 3`:'Höchstes Level erreicht';
+  const lvPct=S.level?100:n<10?n/10*100:n<25?(n-10)/15*100:100;
+  $('#v-heute').innerHTML=`
+   <div class="hello">${KORBI}<div class="bubble"><b>Hallo${S.name?' '+esc(S.name):''}!</b><span>${esc(korbi)}</span></div></div>
+   ${S.name||S.asked?'':`<form class="card" id="nm-form"><div class="field"><label for="nm-in">Wie heißt du?</label><input type="text" id="nm-in" maxlength="24" autocomplete="off"></div><div class="row"><button type="submit" class="btn grow">Speichern</button><button type="button" class="btn ghost grow" id="nm-skip">Ohne Namen</button></div></form>`}
+   <div class="card"><div class="row"><h3 class="grow">Diese Woche</h3><span class="small muted num" style="font-weight:800">${doneWk} von ${S.goal} Einheiten</span></div>
+    <div class="week">${wk.map((d,i)=>`<div class="wd ${days.has(d)?'done':''} ${d===td?'today':''}"><i>${days.has(d)?PAW:''}</i>${['Mo','Di','Mi','Do','Fr','Sa','So'][i]}</div>`).join('')}</div></div>
+   <div class="card"><div><h2>${doneToday?'Noch eine Einheit?':'Heutige Einheit'}</h2><span class="small muted num">etwa ${mins} Minuten, ${p.ids.length} Übungen</span></div>
+     <div class="seg" role="group" aria-label="Ort"><button type="button" data-mode="out" class="${p.mode==='out'?'on':''}">Draußen</button><button type="button" data-mode="in" class="${p.mode==='in'?'on':''}">Drinnen, ohne Korb</button></div>
+    <ul class="plan">${p.ids.map((id,k)=>{const ex=EX[id];return`<li><span class="dot" style="--c:${CATS[ex.cat].c}"></span>
+      <button type="button" class="open" data-open="${id}"><span class="nm">${esc(ex.name)}</span><span class="meta"><span class="small muted num">${CATS[ex.cat].n} · ${exMin(ex)} Min</span>${needChips(lv(ex).needs.replace(/[KF]/g,''))}</span></button>
+      ${ROT[p.mode][ex.cat].length>p.ids.filter(x=>EX[x].cat===ex.cat).length?`<button type="button" class="swap" data-swap="${k}" aria-label="${esc(ex.name)} gegen eine andere Übung tauschen"><svg viewBox="0 0 24 24"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></svg></button>`:''}</li>`}).join('')}</ul>
+    <button type="button" class="btn primary block" id="go">Training starten</button>
+    <p class="small muted">Stell das Handy so hin, dass du es gut siehst, und mach den Ton an. Tippe auf eine Übung, um sie vorher anzuschauen.</p></div>
+   <div class="card lvl"><div class="row"><h3 class="grow">Level ${L}</h3><span class="small muted">${lvTxt}</span></div><div class="bar"><i style="width:${lvPct}%"></i></div></div>
+   ${storageOk?'':'<p class="small muted">Dieser Browser speichert gerade keinen Fortschritt. Öffne die Seite direkt in Safari.</p>'}`;
+  $$('#v-heute [data-mode]').forEach(b=>b.onclick=()=>{S.plan=makePlan(b.dataset.mode);save();renderHeute()});
+  $$('#v-heute [data-open]').forEach(b=>b.onclick=()=>openDetail(b.dataset.open));
+  $$('#v-heute [data-swap]').forEach(b=>b.onclick=()=>{swap(+b.dataset.swap);renderHeute()});
+  $('#go').onclick=()=>startPlayer(plan().ids.slice(),false);
+  const nf=$('#nm-form');if(nf){nf.onsubmit=e=>{e.preventDefault();S.name=$('#nm-in').value.trim().slice(0,24);S.asked=true;save();renderHeute()};$('#nm-skip').onclick=()=>{S.asked=true;save();renderHeute()}}
+}
+
+/* ---------- Ansicht: Übungen ---------- */
+let filt='alle';
+function renderUeb(){
+  const cats=['alle','bh','eins','sich','wurf','warm'],ids=Object.keys(EX).filter(id=>filt==='alle'||EX[id].cat===filt);
+  $('#v-uebungen').innerHTML=`<h1>Alle Übungen</h1><div class="filters">${cats.map(c=>`<button type="button" data-f="${c}" class="${filt===c?'on':''}">${c==='alle'?'Alle':CATS[c].n}</button>`).join('')}</div>
+   <div class="exlist">${ids.map(id=>{const ex=EX[id];return`<button type="button" class="exrow" data-open="${id}"><span class="dot" style="--c:${CATS[ex.cat].c}"></span><span class="grow"><span class="nm">${esc(ex.name)}</span><br><span class="small muted">${ex.sub?esc(ex.sub)+' · ':''}${CATS[ex.cat].n}${ex.indoorOnly?' · nur drinnen':ex.indoor?' · auch drinnen':''}</span></span><span class="chev" aria-hidden="true">›</span></button>`}).join('')}</div>`;
+  $$('#v-uebungen [data-f]').forEach(b=>b.onclick=()=>{filt=b.dataset.f;renderUeb()});
+  $$('#v-uebungen [data-open]').forEach(b=>b.onclick=()=>openDetail(b.dataset.open));
+}
+function openDetail(id){
+  const ex=EX[id],L=level(),levels=ex.levels||[{note:'',needs:'',sets:ex.sets}];
+  $('#d-body').innerHTML=`<div class="row wrap">${catChip(ex.cat)}${needChips(lv(ex).needs)}</div><h1>${esc(ex.name)}</h1>${ex.sub?`<p class="muted" style="margin-top:-8px">${esc(ex.sub)}</p>`:''}
+   <div class="anim" id="d-anim"></div><ul class="cues">${ex.cues.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>
+   <div class="levels">${levels.map((l,i)=>`<div class="lv ${ex.levels&&i+1===L?'cur':''}">${ex.levels?`<div class="row"><b class="grow">Level ${i+1}${i+1===L?' · dein Level':''}</b>${needChips(l.needs.replace(/[KF]/g,''))}</div>`:''}
+     ${l.note?`<span class="small">${esc(l.note)}</span>`:''}<span class="small muted num">${l.sets.map(s=>esc(s[0])+' ('+mmss(s[1])+')').join(' · ')}</span></div>`).join('')}</div>
+   <button type="button" class="btn primary block" id="d-go">Diese Übung jetzt üben</button>
+   <a class="btn ghost block" href="https://www.youtube.com/results?search_query=${encodeURIComponent(ex.yt)}" target="_blank" rel="noopener">Echtes Video dazu suchen (YouTube)</a>`;
+  $('#detail').hidden=false;mountAnim($('#d-anim'),ex.anim);
+  $('#d-go').onclick=()=>{closeDetail();startPlayer([id],true)};
+}
+function closeDetail(){$('#detail').hidden=true;unmountAnim();$('#d-body').innerHTML=''}
+$('#d-close').onclick=closeDetail;
+
+/* ---------- Training ---------- */
+let P=null,tk=null;
+function startPlayer(ids,single){P={ids,single,i:0,done:0,t0:Date.now(),shots:null,set:0,paused:false};$('#player').hidden=false;wake(true);renderEx()}
+function renderEx(){
+  clearInterval(tk);const ex=EX[P.ids[P.i]],l=lv(ex);
+  $('#p-count').textContent=P.single?'Einzelne Übung':`Übung ${P.i+1} von ${P.ids.length}`;$('#p-bar').style.width=(P.i/P.ids.length*100)+'%';$('#p-close').textContent='Beenden';
+  $('#p-body').classList.remove('running');$('#p-body').innerHTML=`<div class="row wrap p-chips">${catChip(ex.cat)}${needChips(l.needs)}</div><h1>${esc(ex.name)}</h1>
+   <div class="anim" id="p-anim"></div>${l.note?`<p class="p-note" style="font-weight:700">${esc(l.note)}</p>`:''}<ul class="cues">${ex.cues.map(c=>`<li>${esc(c)}</li>`).join('')}</ul><div id="p-panel" style="display:flex;flex-direction:column;gap:10px"></div>`;
+  mountAnim($('#p-anim'),ex.anim);
+  $('#p-panel').innerHTML=`<ul class="sets">${l.sets.map(s=>`<li><span>${esc(s[0])}</span><span class="num muted">${mmss(s[1])}</span></li>`).join('')}</ul>
+   <button type="button" class="btn primary block" id="p-start">Start</button><button type="button" class="btn ghost block" id="p-skip">Übung überspringen</button>`;
+  $('#p-start').onclick=()=>{unlockAudio();runSet(0)};$('#p-skip').onclick=nextEx;
+  $('#p-body').scrollTop=0;
+}
+function runSet(k){
+  const ex=EX[P.ids[P.i]],sets=lv(ex).sets,[label,sec]=sets[k];P.set=k;P.paused=false;$('#p-body').classList.add('running');if(A&&A.paused&&!REDUCE){A.paused=false}
+  $('#p-panel').innerHTML=`<div class="timer prep" id="tm"><div class="t-label" id="t-label"></div><div class="t-digits" id="t-dig"></div><div class="t-sub">Satz ${k+1} von ${sets.length}</div></div>
+   <div class="row"><button type="button" class="btn grow" id="p-pause">Pause</button><button type="button" class="btn grow" id="p-next">${k+1<sets.length?'Satz fertig':'Fertig'}</button></div>`;
+  $('#tm').scrollIntoView({block:'nearest'});
+  const after=()=>{beep(520,.5);if(k+1<sets.length)runSet(k+1);else afterSets()};
+  const run=()=>{$('#tm').className='timer run';$('#t-label').textContent=label;beep(1250,.3);count(sec,true,after)};
+  $('#t-label').textContent='Bereit machen: '+label;count(5,false,run);
+  $('#p-pause').onclick=()=>{if(!P.paused){P.paused=true;P.rem=P.end-Date.now();$('#p-pause').textContent='Weiter'}else{P.paused=false;P.end=Date.now()+P.rem;$('#p-pause').textContent='Pause'}};
+  $('#p-next').onclick=()=>{clearInterval(tk);after()};
+}
+function count(sec,fmt,done){
+  P.end=Date.now()+sec*1000;let shown=-1;clearInterval(tk);
+  const step=()=>{const rem=P.paused?P.rem:P.end-Date.now(),s=Math.max(0,Math.ceil(rem/1000));
+    if(s!==shown){shown=s;const d=$('#t-dig');if(d)d.textContent=fmt?mmss(s):s;if(s<=3&&s>0)beep(880,.1)}
+    if(rem<=0){clearInterval(tk);done()}};
+  step();tk=setInterval(step,100);
+}
+function afterSets(){
+  const ex=EX[P.ids[P.i]];P.done++;const last=P.i+1>=P.ids.length;$('#p-body').classList.remove('running');
+  if(ex.entry){
+    $('#p-panel').innerHTML=`<div class="card center"><h3>Wie viele ${esc(ex.entry.label)} von ${ex.entry.of}?</h3>
+      <div class="stepper"><button type="button" id="e-m" aria-label="Einer weniger">−</button><output id="e-v" class="num">${Math.round(ex.entry.of/2)}</output><button type="button" id="e-p" aria-label="Einer mehr">+</button></div>
+      <span class="small muted">Nicht mitgezählt? Dann einfach weiter.</span></div>
+     <button type="button" class="btn primary block" id="e-ok">Eintragen und weiter</button><button type="button" class="btn ghost block" id="e-no">Ohne Eintrag weiter</button>`;
+    let v=Math.round(ex.entry.of/2);const out=$('#e-v'),set=n=>{v=clamp(n,0,ex.entry.of);out.textContent=v};
+    $('#e-m').onclick=()=>set(v-1);$('#e-p').onclick=()=>set(v+1);
+    $('#e-ok').onclick=()=>{P.shots={id:P.ids[P.i],made:v,of:ex.entry.of};nextEx()};$('#e-no').onclick=nextEx;
+  }else{
+    $('#p-panel').innerHTML=`<div class="timer"><div class="t-label">Geschafft.</div><div class="t-sub">Kurz durchatmen, einen Schluck trinken.</div></div>
+     <button type="button" class="btn primary block" id="p-nx">${last?(P.single?'Fertig':'Training abschließen'):'Weiter zur nächsten Übung'}</button>`;
+    $('#p-nx').onclick=nextEx;
+  }
+  const el=$('#p-panel').lastElementChild;el&&el.scrollIntoView({block:'nearest'});
+}
+function nextEx(){clearInterval(tk);P.i++;if(P.i>=P.ids.length)finish();else renderEx()}
+function finish(){
+  clearInterval(tk);unmountAnim();wake(false);const td=today(),min=clamp(Math.round((Date.now()-P.t0)/60000),1,90);
+  if(P.single){if(P.done>0){S.extras.push({d:td,id:P.ids[0]});save();toast('Extra-Übung notiert.')}closePlayer();return}
+  const counted=P.done>=3;
+  if(counted){S.sessions.push({d:td,min,mode:plan().mode,n:P.done,shots:P.shots});save()}
+  $('#p-count').textContent='Training beendet';$('#p-bar').style.width='100%';$('#p-close').textContent='Schließen';
+  $('#p-body').classList.remove('running');$('#p-body').innerHTML=counted?`<div class="stamp">${PAW}</div><div class="center" style="display:flex;flex-direction:column;gap:10px;margin-top:8px"><h1>Geschafft${S.name?', '+esc(S.name):''}!</h1>
+     <p style="font-weight:700">${esc(PRAISE[S.sessions.length%PRAISE.length])}</p>
+     <p class="muted num">${P.done} Übungen in ${min} ${min===1?'Minute':'Minuten'}${P.shots?` · ${P.shots.made} von ${P.shots.of} Würfen getroffen`:''}</p></div>
+     <button type="button" class="btn primary block" id="f-ok">Stempel abholen</button>`
+   :`<div class="hello">${KORBI}<div class="bubble"><b>Heute nur kurz reingeschnuppert</b><span>Das zählt noch nicht als Einheit, ist aber völlig in Ordnung. Ab drei Übungen gibt es einen Stempel.</span></div></div><button type="button" class="btn primary block" id="f-ok">Alles klar</button>`;
+  $('#f-ok').onclick=closePlayer;P.finished=true;
+}
+function closePlayer(){clearInterval(tk);unmountAnim();wake(false);$('#player').hidden=true;$('#p-body').innerHTML='';P=null;route()}
+let closeArm=0;
+$('#p-close').onclick=()=>{if(!P||P.finished){closePlayer();return}
+  if(Date.now()-closeArm<3000){closeArm=0;finish()}else{closeArm=Date.now();$('#p-close').textContent='Wirklich beenden?';setTimeout(()=>{if(P&&!P.finished&&$('#p-close').textContent==='Wirklich beenden?')$('#p-close').textContent='Beenden'},3000)}};
+
+/* ---------- Ansicht: Fortschritt ---------- */
+let calOff=0;
+function spark(vals,max,unit){
+  if(!vals.length)return'';const W=300,H=64,pl=6,pr=10,pt=8,pb=8,hi=max||Math.max(...vals,1),lo=0;
+  const x=i=>vals.length===1?W/2:pl+i*(W-pl-pr)/(vals.length-1),y=v=>pt+(1-(v-lo)/(hi-lo||1))*(H-pt-pb);
+  const pts=vals.map((v,i)=>x(i).toFixed(1)+' '+y(v).toFixed(1));
+  return`<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Verlauf: ${vals.join(', ')} ${esc(unit||'')}"><line class="gr" x1="0" y1="${y(hi)}" x2="${W}" y2="${y(hi)}"/><line class="gr" x1="0" y1="${y(lo)}" x2="${W}" y2="${y(lo)}"/>
+   ${vals.length>1?`<path class="ar" d="M${pts.join('L')}L${x(vals.length-1)} ${y(lo)}L${x(0)} ${y(lo)}Z"/><path class="ln" d="M${pts.join('L')}"/>`:''}
+   ${vals.map((v,i)=>`<circle class="${i===vals.length-1?'last':'pt'}" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${i===vals.length-1?4.5:2.5}"/>`).join('')}</svg>`;
+}
+function renderFort(){
+  const now=new Date(),m=new Date(now.getFullYear(),now.getMonth()+calOff,1),days=new Set(S.sessions.map(s=>s.d)),ext=new Set(S.extras.map(s=>s.d)),td=today();
+  const first=(m.getDay()+6)%7,len=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();let cells='';
+  for(let i=0;i<first;i++)cells+='<span></span>';
+  for(let d=1;d<=len;d++){const k=m.getFullYear()+'-'+pad(m.getMonth()+1)+'-'+pad(d),dn=days.has(k);const fut=k>td;cells+=`<button type="button" class="d ${dn?'done':''} ${k===td?'today':''} ${!dn&&ext.has(k)?'extra':''} ${fut?'fut':''}" ${fut?'disabled':''} data-day="${k}" aria-label="${d}. ${dn?'mit Stempel':'ohne Stempel'}">${dn?PAW:''}${d}</button>`}
+  const mins=S.sessions.reduce((s,x)=>s+(x.min||0),0),shots=S.sessions.filter(s=>s.shots).slice(-12).map(s=>Math.round(s.shots.made/s.shots.of*100));
+  const lastTest=S.tests.length?S.tests[S.tests.length-1].d:null,since=lastTest?Math.round((new Date(td)-new Date(lastTest))/864e5):null;
+  $('#v-fortschritt').innerHTML=`<h1>Dein Fortschritt</h1>
+   <div class="tiles"><div class="tile"><b class="num">${S.sessions.length}</b><span class="small muted">Einheiten</span></div><div class="tile"><b class="num">${mins}</b><span class="small muted">Minuten</span></div><div class="tile"><b class="num">${level()}</b><span class="small muted">Level</span></div></div>
+   <div class="card"><div class="calhead"><button type="button" class="btn sm ghost" id="c-prev" aria-label="Vorheriger Monat">‹</button><h3>${m.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}</h3><button type="button" class="btn sm ghost" id="c-next" aria-label="Nächster Monat" ${calOff>=0?'disabled style="opacity:.35"':''}>›</button></div>
+    <div class="cal">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(h=>`<span class="h">${h}</span>`).join('')}${cells}</div>
+    <p class="small muted">Jeder Pfotenstempel ist eine Einheit. Ein Punkt steht für eine einzelne Extra-Übung. Tage ohne Stempel sind Pausentage und gehören dazu. Fehlt ein Stempel? Tippe auf den Tag, um ihn nachzutragen.</p></div>
+   <div class="card"><h3>Wurfquote im Training</h3>${shots.length?spark(shots,100,'Prozent')+`<p class="small muted num">Zuletzt ${shots[shots.length-1]} Prozent. Die Linie zeigt deine letzten ${shots.length} eingetragenen Wurfübungen, oben 100 Prozent.</p>`:'<p class="small muted">Sobald du nach einer Wurfübung deine Treffer einträgst, erscheint hier deine Kurve.</p>'}</div>
+   <div class="card"><div><h3>Mess-Tag</h3><p class="small muted">Etwa alle zwei Wochen. ${since==null?'Der erste Mess-Tag zeigt, wo du startest.':since===0?'Der letzte war heute.':since<14?`Der letzte war vor ${since} ${since===1?'Tag':'Tagen'}.`:'Es ist wieder so weit, wenn du magst.'}</p></div>
+    ${TESTS.map(t=>{const rs=S.tests.filter(x=>x.id===t.id),vals=rs.map(x=>x.v),best=vals.length?Math.max(...vals):null;
+      return`<div class="test"><div class="row"><b class="grow">${esc(t.name)}</b><button type="button" class="btn sm" data-test="${t.id}">Eintragen</button></div>
+       ${vals.length?spark(vals.slice(-10),t.max<=25?t.max:Math.max(...vals)*1.15,t.unit)+`<span class="small muted num">Zuletzt ${vals[vals.length-1]} ${esc(t.unit)}${vals.length>1?`, zum Start ${vals[0]}, Bestwert ${best}`:''}</span>`:`<span class="small muted">${esc(t.how)}</span>`}</div>`}).join('')}</div>`;
+  $('#c-prev').onclick=()=>{calOff--;renderFort()};$('#c-next').onclick=()=>{if(calOff<0){calOff++;renderFort()}};
+  $$('#v-fortschritt [data-test]').forEach(b=>b.onclick=()=>openTest(b.dataset.test));
+  $$('#v-fortschritt [data-day]').forEach(b=>b.onclick=()=>openDay(b.dataset.day));
+}
+function openDay(k){
+  const has=S.sessions.some(s=>s.d===k),dt=new Date(k+'T12:00:00').toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
+  $('#sheet-in').innerHTML=`<h2>${esc(dt)}</h2><p>${has?'An diesem Tag ist ein Training eingetragen.':'Hast du an diesem Tag trainiert, aber der Stempel fehlt?'}</p>
+   <button type="button" class="btn primary block" id="dy-ok">${has?'Stempel entfernen':'Stempel nachtragen'}</button><button type="button" class="btn ghost block" id="dy-no">Abbrechen</button>`;
+  $('#sheet').hidden=false;$('#dy-no').onclick=closeSheet;
+  $('#dy-ok').onclick=()=>{if(has)S.sessions=S.sessions.filter(s=>s.d!==k);else{S.sessions.push({d:k,min:18,mode:'out',n:6,shots:null,manual:true});S.sessions.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0)}
+    save();closeSheet();renderFort();toast(has?'Stempel entfernt.':'Stempel nachgetragen.')};
+}
+let sheetTk=null;
+function closeSheet(){clearInterval(sheetTk);$('#sheet').hidden=true;$('#sheet-in').innerHTML=''}
+function openTest(id){
+  const t=TESTS.find(x=>x.id===id),prev=S.tests.filter(x=>x.id===id).pop();
+  $('#sheet-in').innerHTML=`<h2>${esc(t.name)}</h2><p>${esc(t.how)}</p>
+   ${t.sec?`<button type="button" class="btn block" id="t-timer">${t.sec}-Sekunden-Uhr starten</button>`:''}
+   <div class="field"><label for="t-val">${esc(t.unit)}</label><div class="stepper"><button type="button" id="t-m" aria-label="Einer weniger">−</button><input type="number" id="t-val" inputmode="numeric" min="0" max="${t.max}" value="${prev?prev.v:''}" placeholder="0"><button type="button" id="t-p" aria-label="Einer mehr">+</button></div></div>
+   <button type="button" class="btn primary block" id="t-save">Speichern</button><button type="button" class="btn ghost block" id="t-cancel">Abbrechen</button>`;
+  $('#sheet').hidden=false;const inp=$('#t-val'),get=()=>clamp(parseInt(inp.value,10)||0,0,t.max);
+  $('#t-m').onclick=()=>inp.value=clamp(get()-1,0,t.max);$('#t-p').onclick=()=>inp.value=clamp(get()+1,0,t.max);
+  if(t.sec)$('#t-timer').onclick=()=>{unlockAudio();const b=$('#t-timer');let end=Date.now()+5000,run=false,shown=-1;clearInterval(sheetTk);
+    sheetTk=setInterval(()=>{const s=Math.max(0,Math.ceil((end-Date.now())/1000));if(s!==shown){shown=s;b.textContent=run?`Läuft: ${s}`:`Bereit machen: ${s}`;if(s<=3&&s>0)beep(880,.1)}
+      if(end-Date.now()<=0){if(!run){run=true;end=Date.now()+t.sec*1000;shown=-1;beep(1250,.3)}else{clearInterval(sheetTk);beep(520,.6);b.textContent='Zeit ist um. Noch einmal starten'}}},100)};
+  $('#t-save').onclick=()=>{if(inp.value===''){inp.focus();return}S.tests.push({d:today(),id,v:get()});save();closeSheet();renderFort();toast('Eingetragen.')};
+  $('#t-cancel').onclick=closeSheet;
+}
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+
+/* ---------- Ansicht: Mehr ---------- */
+function renderMehr(){
+  $('#v-mehr').innerHTML=`<h1>Mehr</h1>
+   <div class="card"><h3>Einstellungen</h3>
+    <div class="field"><label for="s-name">Name</label><input type="text" id="s-name" maxlength="24" value="${esc(S.name)}" autocomplete="off"></div>
+    <div class="field"><label for="s-goal">Einheiten pro Woche</label><select id="s-goal">${[3,4,5,6].map(n=>`<option value="${n}" ${S.goal===n?'selected':''}>${n}</option>`).join('')}</select></div>
+    <div class="field"><label for="s-level">Level</label><select id="s-level"><option value="0" ${!S.level?'selected':''}>Automatisch (steigt mit den Einheiten)</option>${[1,2,3].map(n=>`<option value="${n}" ${S.level===n?'selected':''}>Level ${n} fest</option>`).join('')}</select></div>
+    <div class="field"><label for="s-sound">Signaltöne</label><select id="s-sound"><option value="1" ${S.sound?'selected':''}>An</option><option value="0" ${S.sound?'':'selected'}>Aus</option></select></div></div>
+   <div class="card"><h3>Als App aufs iPhone legen</h3><ol class="note"><li>Diese Seite in Safari öffnen.</li><li>Auf Teilen tippen, dann auf „Zum Home-Bildschirm“.</li><li>Ab dann immer über das Icon starten.</li></ol>
+    <p class="small muted">Der Fortschritt liegt nur auf diesem Gerät, getrennt für Safari und für das Icon. Wer über das Icon trainiert, findet seine Stempel auch nur dort. Bleibt der Bildschirm nicht an, hilft es, die automatische Sperre in den iPhone-Einstellungen zu verlängern.</p></div>
+   <div class="card"><h3>Sicherung</h3><p class="small muted">Kopiere deinen Stand ab und zu, zum Beispiel in die Notizen. Auf einem neuen Gerät fügst du ihn hier wieder ein.</p>
+    <button type="button" class="btn block" id="b-copy">Stand kopieren</button>
+    <div class="field"><label for="b-text">Stand einfügen</label><textarea id="b-text" spellcheck="false" placeholder="Kopierten Stand hier einfügen"></textarea></div>
+    <button type="button" class="btn block" id="b-load">Eingefügten Stand übernehmen</button></div>
+   <div class="card"><h3>Für Eltern</h3><ul class="note small"><li>Der schwere Ball ist nur zum Dribbeln gedacht, in kurzen Sätzen. Nicht damit werfen.</li><li>Mit Brille nur auf freier, ebener Fläche üben.</li><li>Die Einheit ist auf etwa 18 Minuten begrenzt. Pausentage sind eingeplant und kosten keinen Fortschritt.</li><li>Die Animationen sind vereinfachte Zeichnungen. Der Video-Link bei jeder Übung öffnet eine YouTube-Suche, keine geprüfte Auswahl.</li><li>Level 2 beginnt nach 10 Einheiten, Level 3 nach 25. Unter Einstellungen lässt sich das Level auch fest wählen.</li></ul></div>
+   <div class="card"><h3>Neu anfangen</h3><p class="small muted">Löscht alle Stempel, Messwerte und Einstellungen auf diesem Gerät.</p><button type="button" class="btn ghost block" id="b-reset">Alles zurücksetzen</button></div>`;
+  $('#s-name').onchange=e=>{S.name=e.target.value.trim().slice(0,24);save()};
+  $('#s-goal').onchange=e=>{S.goal=+e.target.value;save()};
+  $('#s-level').onchange=e=>{S.level=+e.target.value;save()};
+  $('#s-sound').onchange=e=>{S.sound=e.target.value==='1';save()};
+  $('#b-copy').onclick=async()=>{const txt=JSON.stringify(S);try{await navigator.clipboard.writeText(txt);toast('Stand kopiert.')}catch(e){const ta=$('#b-text');ta.value=txt;ta.focus();ta.select();toast('Text ist markiert. Bitte von Hand kopieren.')}};
+  $('#b-load').onclick=()=>{try{const o=JSON.parse($('#b-text').value);if(!o||!Array.isArray(o.sessions))throw 0;S=Object.assign({},DEF,o);save();renderMehr();toast('Stand übernommen.')}catch(e){toast('Das ist kein gültiger Stand. Bitte den ganzen Text einfügen.')}};
+  let arm=0;$('#b-reset').onclick=e=>{if(Date.now()-arm<4000){S=JSON.parse(JSON.stringify(DEF));save();renderMehr();toast('Zurückgesetzt.')}else{arm=Date.now();e.target.textContent='Wirklich alles löschen? Noch einmal tippen'}};
+}
+
+/* ---------- Navigation ---------- */
+const VIEWS={heute:renderHeute,uebungen:renderUeb,fortschritt:renderFort,mehr:renderMehr};
+function route(){
+  const h=(location.hash||'').replace('#',''),v=VIEWS[h]?h:'heute';
+  Object.keys(VIEWS).forEach(k=>{$('#v-'+k).hidden=k!==v});$$('.tabs a').forEach(a=>{const on=a.dataset.t===v;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  VIEWS[v]();$('#main').scrollTop=0;
+}
+window.addEventListener('hashchange',route);
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&P&&!P.finished)wake(true)});
+route();
+</script>
+</body>
+</html>
